@@ -43,6 +43,7 @@ from src.cli.locale import locale_app
 from src.cli.cr import cr_app
 from src.cli.stage import stage_app
 from src.cli.vision import vision_app
+from src.cli.lecture import lecture_app
 
 app = typer.Typer(
     name="bench",
@@ -61,6 +62,7 @@ app.add_typer(locale_app, name="locale")
 app.add_typer(cr_app, name="cr")
 app.add_typer(stage_app, name="stage")
 app.add_typer(vision_app, name="vision")
+app.add_typer(lecture_app, name="lecture")
 
 
 # ============================================================================

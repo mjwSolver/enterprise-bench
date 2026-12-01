@@ -1,0 +1,76 @@
+name: "blue_lecture"
+description: "Blue Lecture v0.2: Open-editorial pure white canvas (#FFFFFF) with authentic UC/ISB Capstone geometry (#183883 navy, #1B4EC4 cobalt, #6F8FE1 periwinkle, Aptos typography, 12pt+ floor)"
+
+palette:
+  background: "#FFFFFF"
+  surface: "#FFFFFF"
+  surface_muted: "#F8FAFC"
+  border: "#6F8FE1"
+  border_accent: "#1B4EC4"
+  primary: "#183883"
+  secondary: "#334155"
+  muted: "#64748B"
+  accent: "#1B4EC4"
+  accent_secondary: "#6F8FE1"
+  accent_teal: "#0D9488"
+  success: "#16A34A"
+  warning: "#D97706"
+  danger: "#DC2626"
+
+  # Status Badges
+  badge_blue_fill: "#E0F2FE"
+  badge_blue_text: "#183883"
+  badge_green_fill: "#ECFDF5"
+  badge_green_text: "#047857"
+  badge_amber_fill: "#FEF3C7"
+  badge_amber_text: "#B45309"
+  badge_red_fill: "#FEE2E2"
+  badge_red_text: "#B91C1C"
+  badge_slate_fill: "#F1F5F9"
+  badge_slate_text: "#334155"
+  badge_muted_fill: "#F8FAFC"
+  badge_muted_text: "#64748B"
+
+geometry:
+  corner_radius: 8
+  enable_shadows: false
+  card_border_width_pt: 1.0
+  accent_stripe_height_in: 0.08
+
+typography:
+  font_family: "Aptos, Arial, sans-serif"
+  font_family_header: "Aptos, Arial, sans-serif"
+  font_family_mono: "Consolas, Courier New, monospace"
+  min_font_pt: 12.0
+  thresholds:
+    tracker_pt: 12.0
+    action_title_pt: 22.0
+    subtitle_pt: 12.5
+    card_title_pt: 16.0
+    body_pt: 12.5
+    bullet_pt: 12.5
+    caption_pt: 12.0
+    metric_large_pt: 32.0
+    metric_medium_pt: 20.0
+    metric_small_pt: 14.0
+    badge_pt: 12.0
+
+diagram:
+  canvas_bg: "#F0F9FF"
+  container_fill: "#E0F2FE"
+  container_stroke: "#BAE6FD"
+  container_font: "#183883"
+  node_fill: "#FFFFFF"
+  node_stroke: "#1B4EC4"
+  node_stroke_width: "2"
+  node_font: "#183883"
+  node_font_family: "Aptos, Arial, sans-serif"
+  node_font_size: "13"
+  accent_node_fill: "#E0F2FE"
+  accent_node_stroke: "#1B4EC4"
+  accent_node_font: "#183883"
+  edge_stroke: "#1B4EC4"
+  edge_stroke_width: "2"
+  edge_font: "#454545"
+  edge_font_size: "12"
+  state_node_fill: "#183883"

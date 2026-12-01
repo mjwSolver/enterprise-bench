@@ -302,6 +302,16 @@ class Theme:
         return self._extract_ppt_font(self.font_family_header)
 
     @property
+    def font_family_mono(self) -> str:
+        """Monospace font stack for code blocks and Excel/math formulas."""
+        return str(self.typography.get("font_family_mono", "Consolas, Courier New, monospace"))
+
+    @property
+    def ppt_font_family_mono(self) -> str:
+        """Primary monospace single font name usable in PowerPoint DrawingML runs."""
+        return self._extract_ppt_font(self.font_family_mono, fallback="Consolas")
+
+    @property
     def typography_thresholds(self) -> Dict[str, float]:
         """Dictionary of standard font size thresholds in points."""
         defaults = {

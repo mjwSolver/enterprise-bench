@@ -1,0 +1,114 @@
+"""Declarative YAML -> PPTX Compiler for Lecture Bench (`src/ppt_engine/lecture`).
+
+[MJW/AGY] Zero dependencies on `src.core` or `src.cli`.
+Supports:
+- External Brand Packs (`brand: path/to/brand.yaml` with locked `master.pptx`) OR inline `branding:` dicts
+- Relative asset & theme resolution (works identically in-repo and inside portable ZIPs)
+- Optional automatic `section_divider` insertion (`auto_dividers: true`)
+- Built-in deterministic post-compile validation (2D collision + exclusion zones + >=12pt floor)
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+import yaml
+
+from src.ppt_engine.theme_engine import Theme, load_theme
+
+from .archetypes import LECTURE_ARCHETYPES
+from .brand import load_brand_pack, resolve_asset_path
+from .chrome import create_lecture_presentation
+from .models import BrandPack, LectureValidationReport
+from .validator import validate_lecture_presentation
+
+
+def _resolve_theme(theme_ref: Union[str, Path], search_dirs: List[Path]) -> Theme:
+    """Resolve theme either as a local YAML file path (in Brand Pack / ZIP) or ThemeEngine preset."""
+    p = Path(str(theme_ref))
+    if p.suffix in (".yaml", ".yml"):
+        resolved = resolve_asset_path(p, search_dirs)
+        if resolved is not None:
+            return load_theme(resolved)
+    # Check brand/ or presets/themes/ relative to search dirs before falling back to ThemeEngine
+    for base in search_dirs:
+        for candidate in (
+            base / f"{theme_ref}.yaml",
+            base / "brand" / f"{theme_ref}.yaml",
+            base / "presets" / "themes" / f"{theme_ref}.yaml",
+        ):
+            if candidate.exists():
+                return load_theme(candidate)
+    return load_theme(str(theme_ref))
+
+
+def compile_lecture_spec(
+    spec_path: Union[str, Path],
+    output_override: Optional[Union[str, Path]] = None,
+    brand_override: Optional[Union[str, Path]] = None,
+    validate: bool = True,
+) -> Tuple[Path, Optional[LectureValidationReport]]:
+    """Compile a declarative lecture YAML spec into a `.pptx` and optionally run preflight QA."""
+    spec_file = Path(spec_path).resolve()
+    data: Dict[str, Any] = yaml.safe_load(spec_file.read_text(encoding="utf-8")) or {}
+    spec_dir = spec_file.parent
+
+    # Resolve Brand Pack (override > spec.brand > spec.brand_pack > inline spec.branding)
+    brand_ref = brand_override or data.get("brand") or data.get("brand_pack")
+    if brand_ref:
+        brand: BrandPack = load_brand_pack(brand_ref, spec_dir=spec_dir)
+    else:
+        brand = load_brand_pack(data.get("branding", {}), spec_dir=spec_dir)
+
+    search_dirs: List[Path] = [spec_dir, brand.base_dir, Path.cwd().resolve()]
+    theme = _resolve_theme(data.get("theme", "blue_lecture"), search_dirs)
+
+    prs = create_lecture_presentation(brand)
+
+    raw_slides: List[Dict[str, Any]] = list(data.get("slides", []))
+    auto_dividers = bool(data.get("auto_dividers", False))
+    last_tracker: Optional[str] = None
+    module_counter = 0
+
+    for slide_spec in raw_slides:
+        archetype = slide_spec.get("archetype")
+        if archetype not in LECTURE_ARCHETYPES:
+            raise ValueError(
+                f"Unknown lecture archetype '{archetype}'. "
+                f"Available: {', '.join(sorted(LECTURE_ARCHETYPES))}"
+            )
+
+        # Optional automatic full-bleed Cobalt divider on tracker transitions
+        tracker = slide_spec.get("tracker")
+        if auto_dividers and tracker and archetype not in ("cover", "section_divider", "dark_wrapup"):
+            if last_tracker is not None and tracker != last_tracker:
+                module_counter += 1
+                LECTURE_ARCHETYPES["section_divider"](
+                    prs,
+                    theme,
+                    brand,
+                    {
+                        "module_num": f"{module_counter:02d}",
+                        "eyebrow": "MODULE",
+                        "title": tracker.title(),
+                    },
+                    search_dirs,
+                )
+            last_tracker = tracker
+
+        LECTURE_ARCHETYPES[archetype](prs, theme, brand, slide_spec, search_dirs)
+
+    if output_override is not None:
+        out_path = Path(output_override)
+    else:
+        raw_out = Path(data.get("output_path", spec_file.with_suffix(".pptx").name))
+        out_path = raw_out if raw_out.is_absolute() else (Path.cwd() / raw_out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(out_path)
+
+    report: Optional[LectureValidationReport] = None
+    if validate:
+        report = validate_lecture_presentation(out_path, theme=theme, brand=brand)
+
+    return out_path, report
