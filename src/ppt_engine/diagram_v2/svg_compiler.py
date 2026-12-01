@@ -94,8 +94,8 @@ class SVGCompiler:
     def compile_svg(self) -> str:
         """Compiles the full high-fidelity SVG string."""
         canvas_box = self.norm.to_pixels(0, 0, self.spec.canvas.width, self.spec.canvas.height)
-        cw = int(canvas_box.w)
-        ch = int(canvas_box.h)
+        cw = int(round(canvas_box.w))
+        ch = int(round(canvas_box.h))
 
         # Collect all stroke colors from flows to generate arrowhead markers
         for f in self.spec.flows:
@@ -212,7 +212,8 @@ class SVGCompiler:
     def _render_container(self, c: ContainerSpec) -> str:
         box = self.norm.to_pixels(c.x, c.y, c.w, c.h)
         self._container_boxes[c.id] = box
-        dash_attr = f' stroke-dasharray="{c.dash_pattern.replace(" ", ",")}"' if c.dashed else ''
+        dash = c.resolved_dash_style()
+        dash_attr = f' stroke-dasharray="{dash.svg_dasharray}"' if dash.is_dashed else ''
 
         lines: List[str] = [
             f'  <!-- Container Boundary: {html.escape(c.label)} -->',
@@ -257,14 +258,17 @@ class SVGCompiler:
             f'  <!-- Node Card: {html.escape(n.title)} -->',
         ]
 
+        dash = n.resolved_dash_style()
+        dash_attr = f' stroke-dasharray="{dash.svg_dasharray}"' if dash.is_dashed else ''
+
         if n.is_cylinder or n.shape in ("cylinder", "database"):
             # 3D Seamless Cylinder
             rim_h = 15.0
             lines.extend([
                 '  <g filter="url(#shadow)">',
-                f'    <path d="M {box.x:.1f} {box.y + rim_h:.1f} L {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f} L {box.x2:.1f} {box.y + rim_h:.1f} Z" fill="{n.fill_hex}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"/>',
-                f'    <ellipse cx="{box.cx:.1f}" cy="{box.y + rim_h:.1f}" rx="{box.w/2.0:.1f}" ry="{rim_h:.1f}" fill="#E0F2FE" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"/>',
-                f'    <path d="M {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f}" fill="none" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"/>',
+                f'    <path d="M {box.x:.1f} {box.y + rim_h:.1f} L {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f} L {box.x2:.1f} {box.y + rim_h:.1f} Z" fill="{n.fill_hex}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
+                f'    <ellipse cx="{box.cx:.1f}" cy="{box.y + rim_h:.1f}" rx="{box.w/2.0:.1f}" ry="{rim_h:.1f}" fill="#E0F2FE" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
+                f'    <path d="M {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f}" fill="none" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
             ])
             # Side-slot or Centered Icon & Typography inside cylinder body
             body_cy = box.y + rim_h + (box.h - rim_h) / 2.0
@@ -297,7 +301,7 @@ class SVGCompiler:
 
         lines.extend([
             f'  <g{filter_str}>',
-            f'    <rect x="{box.x:.1f}" y="{box.y:.1f}" width="{box.w:.1f}" height="{box.h:.1f}" rx="{rx_val:.1f}" fill="{n.fill_hex}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"/>',
+            f'    <rect x="{box.x:.1f}" y="{box.y:.1f}" width="{box.w:.1f}" height="{box.h:.1f}" rx="{rx_val:.1f}" fill="{n.fill_hex}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
         ])
 
         # Optical vertical centering
@@ -429,8 +433,8 @@ class SVGCompiler:
                 src_box,
                 tgt_box,
                 curve=f.curve,
-                src_port=f.source_port,
-                tgt_port=f.target_port,
+                src_port=self.norm.scale_port_to_pixels(f.source_port),
+                tgt_port=self.norm.scale_port_to_pixels(f.target_port),
             )
 
         if len(pts) < 2:
@@ -438,7 +442,8 @@ class SVGCompiler:
 
         cid = self._clean_color_id(f.stroke_hex)
         marker_attr = f' marker-end="url(#arrow-{cid})"' if f.has_arrow else ''
-        dash_attr = ' stroke-dasharray="5,3"' if f.dashed else ''
+        dash = f.resolved_dash_style()
+        dash_attr = f' stroke-dasharray="{dash.svg_dasharray}"' if dash.is_dashed else ''
 
         lines: List[str] = [
             f'  <!-- Flow Connector: {html.escape(f.label or "flow")} -->',

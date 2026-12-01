@@ -129,8 +129,8 @@ class DrawIOCompiler:
         """Compiles the full Draw.io XML document string."""
         self._used_cell_ids = {"0", "1"}
         canvas_box = self.norm.to_pixels(0, 0, self.spec.canvas.width, self.spec.canvas.height)
-        canvas_w = int(canvas_box.w)
-        canvas_h = int(canvas_box.h)
+        canvas_w = int(round(canvas_box.w))
+        canvas_h = int(round(canvas_box.h))
 
         lines: List[str] = [
             '<?xml version="1.0" encoding="UTF-8"?>',
@@ -205,7 +205,8 @@ class DrawIOCompiler:
     def _render_container_cell(self, c: ContainerSpec) -> List[str]:
         box = self.norm.to_pixels(c.x, c.y, c.w, c.h)
         self._container_boxes[c.id] = box
-        dashed_val = 1 if c.dashed else 0
+        dash = c.resolved_dash_style()
+        dashed_style = f"dashed=1;dashPattern={_escape_attr(dash.drawio_pattern)};" if dash.is_dashed else "dashed=0;"
         raw_op = c.fill_opacity * 100.0 if c.fill_opacity <= 1.0 else c.fill_opacity
         opacity_val = max(0, min(100, int(round(raw_op))))
 
@@ -221,7 +222,7 @@ class DrawIOCompiler:
 
         style = (
             f"rounded=1;arcSize={int(c.corner_radius)};whiteSpace=wrap;html=1;"
-            f"dashed={dashed_val};dashPattern={_escape_attr(c.dash_pattern)};strokeColor={_escape_attr(c.border_hex)};"
+            f"{dashed_style}strokeColor={_escape_attr(c.border_hex)};"
             f"strokeWidth={c.stroke_width};fillColor={_escape_attr(c.fill_hex)};fillOpacity={opacity_val};"
             f"fontFamily=Helvetica, Arial, sans-serif;fontColor={_escape_attr(c.font_color)};fontSize={int(c.font_size)};"
             f"fontStyle=1;align={_escape_attr(align)};{spacing_style}spacingRight=18;"
@@ -292,22 +293,24 @@ class DrawIOCompiler:
         shadow_val = 1 if n.shadow else 0
         fill_hex = _escape_attr(n.fill_hex)
         stroke_hex = _escape_attr(n.stroke_hex)
+        dash = n.resolved_dash_style()
+        dashed_style = f"dashed=1;dashPattern={_escape_attr(dash.drawio_pattern)};" if dash.is_dashed else ""
         if n.is_cylinder or n.shape in ("cylinder", "database"):
             style = (
                 f"shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;"
-                f"fillColor={fill_hex};strokeColor={stroke_hex};strokeWidth={n.stroke_width};shadow={shadow_val};"
+                f"fillColor={fill_hex};strokeColor={stroke_hex};strokeWidth={n.stroke_width};{dashed_style}shadow={shadow_val};"
                 f"fontFamily=Helvetica, Arial, sans-serif;align=center;verticalAlign=middle;"
             )
         elif n.shape == "rect" or not n.is_rounded:
             style = (
                 f"rounded=0;whiteSpace=wrap;html=1;fillColor={fill_hex};strokeColor={stroke_hex};"
-                f"strokeWidth={n.stroke_width};shadow={shadow_val};fontFamily=Helvetica, Arial, sans-serif;"
+                f"strokeWidth={n.stroke_width};{dashed_style}shadow={shadow_val};fontFamily=Helvetica, Arial, sans-serif;"
                 f"align=center;verticalAlign=middle;"
             )
         else:
             style = (
                 f"rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor={fill_hex};strokeColor={stroke_hex};"
-                f"strokeWidth={n.stroke_width};shadow={shadow_val};fontFamily=Helvetica, Arial, sans-serif;"
+                f"strokeWidth={n.stroke_width};{dashed_style}shadow={shadow_val};fontFamily=Helvetica, Arial, sans-serif;"
                 f"align=center;verticalAlign=middle;"
             )
 
@@ -354,19 +357,19 @@ class DrawIOCompiler:
         elif f.source and f.target and f.source in all_boxes and f.target in all_boxes:
             src_box = all_boxes[f.source]
             tgt_box = all_boxes[f.target]
-            auto_pts = GeometryNormalizer.compute_auto_route(
+            pts_px = GeometryNormalizer.compute_auto_route(
                 src_box,
                 tgt_box,
                 curve=f.curve,
-                src_port=f.source_port,
-                tgt_port=f.target_port,
+                src_port=self.norm.scale_port_to_pixels(f.source_port),
+                tgt_port=self.norm.scale_port_to_pixels(f.target_port),
             )
-            pts_px = [self.norm.point_to_pixels(pt) for pt in auto_pts]
         else:
             pts_px = []
 
         # Edge Style configuration
-        dashed_attr = "dashed=1;dashPattern=5 3;" if f.dashed else ""
+        dash = f.resolved_dash_style()
+        dashed_attr = f"dashed=1;dashPattern={_escape_attr(dash.drawio_pattern)};" if dash.is_dashed else ""
         curve_attr = "edgeStyle=straight;"
         if f.curve == "curved":
             curve_attr = "edgeStyle=curvedEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;"
@@ -432,8 +435,9 @@ class DrawIOCompiler:
                 offset_xml = f'            <mxPoint x="{off_x}" y="{off_y}" as="offset"/>'
 
         font_sz_str = f"{f.font_pt:.1f}" if f.font_pt % 1 else f"{int(f.font_pt)}"
+        arrow_attr = "endArrow=block;endFill=1;" if f.has_arrow else "endArrow=none;"
         style = (
-            f"{curve_attr}html=1;endArrow=block;endFill=1;strokeColor={_escape_attr(f.stroke_hex)};strokeWidth={f.stroke_width};"
+            f"{curve_attr}html=1;{arrow_attr}strokeColor={_escape_attr(f.stroke_hex)};strokeWidth={f.stroke_width};"
             f"fontColor={_escape_attr(f.label_text_hex)};fontFamily=Helvetica, Arial, sans-serif;fontSize={font_sz_str};fontStyle=1;{label_style}{dashed_attr}{port_style}"
         )
 

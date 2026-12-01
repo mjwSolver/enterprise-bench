@@ -10,9 +10,97 @@ diagram topologies, container boundaries, entity nodes, and routed connectors.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
+
+
+@dataclass(frozen=True)
+class ResolvedDashStyle:
+    """Normalized stroke dash representation shared across PPTX, SVG, and Draw.io compilers."""
+    is_dashed: bool
+    pptx_style: Literal["solid", "dash", "dot", "dash_dot", "long_dash"]
+    svg_dasharray: str
+    drawio_pattern: str
+
+
+_NAMED_DASH_STYLES: Dict[str, Tuple[Literal["dash", "dot", "dash_dot", "long_dash"], str]] = {
+    "dot": ("dot", "2 3"),
+    "dotted": ("dot", "2 3"),
+    "round_dot": ("dot", "2 3"),
+    "round-dot": ("dot", "2 3"),
+    "sys_dot": ("dot", "2 3"),
+    "dash": ("dash", "6 4"),
+    "dashed": ("dash", "6 4"),
+    "long_dash": ("long_dash", "10 5"),
+    "long-dash": ("long_dash", "10 5"),
+    "longdash": ("long_dash", "10 5"),
+    "dash_dot": ("dash_dot", "6 3 2 3"),
+    "dash-dot": ("dash_dot", "6 3 2 3"),
+    "dashdot": ("dash_dot", "6 3 2 3"),
+}
+
+
+def resolve_dash_style(
+    dashed: bool,
+    dash_pattern: Optional[str] = None,
+    *,
+    default_pattern: str = "6 4",
+    infer_from_pattern: bool = True,
+) -> ResolvedDashStyle:
+    """
+    Resolve declarative `dashed` / `dash_pattern` settings into canonical PPTX, SVG,
+    and Draw.io dash parameters.
+
+    - `"solid"` or `"none"` always resolves to a solid stroke.
+    - When `infer_from_pattern=True` (nodes & flows where `dash_pattern` defaults to `None`),
+      setting any non-empty pattern enables dashing even if `dashed` was omitted.
+    - When `infer_from_pattern=False` (containers where `dash_pattern` defaults to `"8 6"`),
+      `dashed=False` preserves a solid border.
+    """
+    raw = (dash_pattern or "").strip().lower()
+    if raw in ("solid", "none"):
+        return ResolvedDashStyle(False, "solid", "", "")
+
+    active = bool(dashed) or (infer_from_pattern and bool(raw))
+    if not active:
+        return ResolvedDashStyle(False, "solid", "", "")
+
+    pattern_src = raw or (default_pattern or "6 4").strip().lower()
+    if pattern_src in _NAMED_DASH_STYLES:
+        pptx_style, canonical = _NAMED_DASH_STYLES[pattern_src]
+        tokens = canonical.split()
+        return ResolvedDashStyle(True, pptx_style, ",".join(tokens), " ".join(tokens))
+
+    tokens = [tok for tok in re.split(r"[\s,]+", pattern_src) if tok]
+    nums: List[float] = []
+    valid_numeric = bool(tokens)
+    for tok in tokens:
+        try:
+            val = float(tok)
+            if val <= 0:
+                valid_numeric = False
+                break
+            nums.append(val)
+        except ValueError:
+            valid_numeric = False
+            break
+
+    if valid_numeric and nums:
+        first = nums[0]
+        if len(nums) >= 4 and first > 3.0 and nums[2] <= 2.5:
+            pptx_style: Literal["dash", "dot", "dash_dot", "long_dash"] = "dash_dot"
+        elif first <= 2.5:
+            pptx_style = "dot"
+        elif first >= 10.0:
+            pptx_style = "long_dash"
+        else:
+            pptx_style = "dash"
+        return ResolvedDashStyle(True, pptx_style, ",".join(tokens), " ".join(tokens))
+
+    fallback_tokens = (default_pattern or "6 4").strip().split() or ["6", "4"]
+    return ResolvedDashStyle(True, "dash", ",".join(fallback_tokens), " ".join(fallback_tokens))
 
 
 
@@ -195,6 +283,15 @@ class ContainerSpec(BaseModel):
         w_in, _ = _normalize_dim_pair_to_in(self.w, self.h, 2.0, 1.25, w_unit=self._unit, h_unit=self._unit)
         return "center" if w_in <= 2.0 else "left"
 
+    def resolved_dash_style(self) -> ResolvedDashStyle:
+        """Resolves border dash style consistently across PPTX, SVG, and Draw.io."""
+        return resolve_dash_style(
+            self.dashed,
+            self.dash_pattern,
+            default_pattern="8 6",
+            infer_from_pattern=False,
+        )
+
     def apply_contrast_auto_inversion(self) -> None:
         """Auto-invert font color on perceptually dark background fills."""
         if _is_dark_hex(self.fill_hex) and (self.font_color == "#64748B" or self.font_color.upper() == "#64748B"):
@@ -208,6 +305,7 @@ class ContainerSpec(BaseModel):
             if self.fill_hex == "#F8FAFC":
                 self.fill_hex = palette["fill"]
 
+        self.dashed = self.resolved_dash_style().is_dashed
         self.apply_contrast_auto_inversion()
 
 
@@ -292,6 +390,8 @@ class NodeSpec(BaseModel):
     stroke_hex: str = "#3B82F6"
     fill_hex: str = "#FFFFFF"
     stroke_width: float = 2.0
+    dashed: bool = False
+    dash_pattern: Optional[str] = None
     title_color: str = "#0F172A"
     subtitle_color: str = "#64748B"
     title_pt: Optional[float] = None
@@ -359,6 +459,15 @@ class NodeSpec(BaseModel):
             return v
         return False
 
+    def resolved_dash_style(self) -> ResolvedDashStyle:
+        """Resolves border dash style consistently across PPTX, SVG, and Draw.io."""
+        return resolve_dash_style(
+            self.dashed,
+            self.dash_pattern,
+            default_pattern="6 4",
+            infer_from_pattern=True,
+        )
+
     def apply_contrast_auto_inversion(self) -> None:
         """Auto-inverts title, subtitle, and icon colors on perceptually dark background fills."""
         if _is_dark_hex(self.fill_hex):
@@ -384,6 +493,7 @@ class NodeSpec(BaseModel):
         elif self.shape == "rect":
             self.is_rounded = False
 
+        self.dashed = self.resolved_dash_style().is_dashed
         self.apply_contrast_auto_inversion()
 
 
@@ -538,7 +648,17 @@ class FlowSpec(BaseModel):
     label_border_hex: Optional[str] = None
     font_pt: float = 9.0
 
+    def resolved_dash_style(self) -> ResolvedDashStyle:
+        """Resolves connector dash style consistently across PPTX, SVG, and Draw.io."""
+        return resolve_dash_style(
+            self.dashed,
+            self.dash_pattern,
+            default_pattern="5 3",
+            infer_from_pattern=True,
+        )
+
     def model_post_init(self, __context: Any) -> None:
+        self.dashed = self.resolved_dash_style().is_dashed
         if self.role and self.role.lower() in DIAGNOSTIC_ROLE_PALETTES:
             palette = DIAGNOSTIC_ROLE_PALETTES[self.role.lower()]
             if self.stroke_hex == "#2563EB":

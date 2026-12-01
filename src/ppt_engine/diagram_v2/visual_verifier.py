@@ -316,6 +316,7 @@ class PerceptualImageAnalyzer:
         show_grid: Optional[bool] = None,
         grid_color: Optional[str] = None,
         grid_opacity: Optional[float] = None,
+        canvas_height_in: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Performs localized perceptual heuristics on the generated diagram raster image."""
         if not png_path.exists():
@@ -366,9 +367,13 @@ class PerceptualImageAnalyzer:
                         grid_segment = (blended_bg, line_rgb)
 
                 # 1. Canvas Ceiling & Margin Ink Analysis
-                # Detect non-background content pixels in central/right ceiling band (x: 30%-95%, top 4.5%)
-                # Excluding legitimate top-left brand stripes & slide action title
-                ceiling_h = max(10, int(h * 0.045))
+                # Detect non-background content pixels in central/right ceiling band (x: 30%-95%)
+                # strictly above the canonical header top (0.24 in / ~22 logical px), so taller
+                # canvases (e.g. 4:3 10.0 in) do not falsely flag the canonical action title.
+                if canvas_height_in and canvas_height_in > 0:
+                    ceiling_h = max(10, min(int(h * 0.045), int(round(h * (0.24 / canvas_height_in)))))
+                else:
+                    ceiling_h = max(10, min(int(h * 0.045), int(round(w * (0.24 / 13.333)))))
                 c_x1 = int(w * 0.30)
                 c_x2 = max(c_x1 + 1, int(w * 0.95))
                 c_y2 = max(1, min(h, ceiling_h))
@@ -795,12 +800,17 @@ class Tier2VisualVerifier:
         if raster_path and raster_path.exists():
             canvas_cfg = getattr(self.spec, "canvas", None)
             canvas_bg = getattr(canvas_cfg, "background", None)
+            canvas_h_in: Optional[float] = None
+            if canvas_cfg is not None and getattr(canvas_cfg, "height", None):
+                c_unit = (getattr(canvas_cfg, "unit", "in") or "in").lower().strip()
+                canvas_h_in = float(canvas_cfg.height) if c_unit == "in" else (float(canvas_cfg.height) / GeometryNormalizer.PX_PER_INCH)
             perceptual_metrics = PerceptualImageAnalyzer.analyze_raster_image(
                 raster_path,
                 canvas_bg=canvas_bg,
                 show_grid=getattr(canvas_cfg, "show_grid", None),
                 grid_color=getattr(canvas_cfg, "grid_color", None),
                 grid_opacity=getattr(canvas_cfg, "grid_opacity", None),
+                canvas_height_in=canvas_h_in,
             )
 
         # 4. Run Local Adversarial Evaluation

@@ -361,6 +361,29 @@ class GeometryNormalizer:
         """Converts a single point to pixels."""
         return (round(pt[0] * self.scale_to_px_x, 2), round(pt[1] * self.scale_to_px_y, 2))
 
+    def scale_port_to_pixels(
+        self,
+        port_desc: Optional[Union[str, Sequence[float]]],
+    ) -> Optional[Union[str, Sequence[float]]]:
+        """Scales absolute coordinate ports (`right_at(2.5)`, `(x, y)`) into pixel space when unit is inches."""
+        if port_desc is None or self.unit != "in":
+            return port_desc
+        if isinstance(port_desc, (tuple, list)) and len(port_desc) >= 2:
+            return self.point_to_pixels((float(port_desc[0]), float(port_desc[1])))
+        s = str(port_desc).strip().lower()
+        if not s:
+            return port_desc
+        m_coord = _PORT_COORD_RE.match(s)
+        if m_coord:
+            pt = self.point_to_pixels((float(m_coord.group(1)), float(m_coord.group(2))))
+            return f"({pt[0]:.2f}, {pt[1]:.2f})"
+        m_at = _PORT_AT_RE.match(s)
+        if m_at:
+            side, val = m_at.group(1), float(m_at.group(2))
+            scaled = val * (self.scale_to_px_y if side in ("left", "right") else self.scale_to_px_x)
+            return f"{side}_at({scaled:.2f})"
+        return port_desc
+
     @staticmethod
     def resolve_port(box: Box, port_desc: Optional[Union[str, Sequence[float]]]) -> Point:
         """

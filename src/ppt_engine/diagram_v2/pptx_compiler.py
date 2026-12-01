@@ -36,6 +36,7 @@ from src.ppt_engine.diagram_v2.models import (
     FlowSpec,
     BadgeSpec,
     BulletListSpec,
+    ResolvedDashStyle,
     classify_geometric_tier,
     CANONICAL_TYPOGRAPHIC_SCALE,
 )
@@ -43,6 +44,19 @@ from src.ppt_engine.diagram_v2.geometry import GeometryNormalizer, Box, Point, _
 from src.ppt_engine.icon_engine import recolor_svg, normalize_color, is_multicolor_vendor_logo
 
 logger = logging.getLogger(__name__)
+
+_PPTX_DASH_STYLE_MAP = {
+    "dash": MSO_LINE_DASH_STYLE.DASH,
+    "dot": MSO_LINE_DASH_STYLE.ROUND_DOT,
+    "dash_dot": MSO_LINE_DASH_STYLE.DASH_DOT,
+    "long_dash": MSO_LINE_DASH_STYLE.LONG_DASH,
+}
+
+
+def _apply_pptx_dash_style(line_format: Any, dash: ResolvedDashStyle) -> None:
+    """Applies a resolved dash/dot style to a python-pptx shape or connector line."""
+    if dash.is_dashed:
+        line_format.dash_style = _PPTX_DASH_STYLE_MAP.get(dash.pptx_style, MSO_LINE_DASH_STYLE.DASH)
 
 # In-memory cache for converted PNG bytes: (resolved_svg_path_str, target_color) -> png_bytes
 _PNG_BYTES_CACHE: Dict[Tuple[str, Optional[str]], bytes] = {}
@@ -892,8 +906,7 @@ class PPTXCompiler:
         shape.fill.fore_color.rgb = _hex_to_rgb(c.fill_hex)
         shape.line.color.rgb = _hex_to_rgb(c.border_hex)
         shape.line.width = Pt(c.stroke_width)
-        if c.dashed:
-            shape.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+        _apply_pptx_dash_style(shape.line, c.resolved_dash_style())
         _flatten(shape)
 
         valign = c.resolved_vertical_align()
@@ -970,6 +983,7 @@ class PPTXCompiler:
         card.fill.fore_color.rgb = _hex_to_rgb(n.fill_hex)
         card.line.color.rgb = _hex_to_rgb(n.stroke_hex)
         card.line.width = Pt(n.stroke_width)
+        _apply_pptx_dash_style(card.line, n.resolved_dash_style())
         _flatten(card)
 
         resolved_icon_col = n.icon_color or (n.stroke_hex if n.stroke_hex and n.stroke_hex.upper() not in ("#000000", "#64748B", "#FFFFFF", "#0F172A", "#334155") else None)
@@ -1187,8 +1201,7 @@ class PPTXCompiler:
         line.name = f"flow:{flow_id}"
         line.line.color.rgb = _hex_to_rgb(f.stroke_hex)
         line.line.width = Pt(f.stroke_width)
-        if f.dashed:
-            line.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+        _apply_pptx_dash_style(line.line, f.resolved_dash_style())
         if f.has_arrow:
             _set_connector_arrowhead(line, arrow_type="triangle", at_tail=True)
         _flatten(line)
