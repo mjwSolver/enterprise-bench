@@ -33,11 +33,24 @@ uv sync --all-extras
 
 ## 🏛 Architecture
 
-* **[`src/ppt_engine/`](src/ppt_engine/)**: Generative consulting presentation engine (custom visual cards, process flow chevrons, collision detection, and slide export).
+* **[`src/ppt_engine/`](src/ppt_engine/)**: Generative consulting presentation engine (custom visual cards, process flow chevrons, collision detection, `diagram_v2`, and slide export).
+* **[`src/ppt_engine/lecture/`](src/ppt_engine/lecture/)**: Decoupled classroom Lecture Bench engine (`12 pt` projector floor, locked slide masters, native OOXML charts/tables, portable ZIP exporter).
 * **[`src/docx_engine/`](src/docx_engine/)**: Deterministic compliance and specification engine (`docxtpl` / OpenXML stamping for BAST, PKS, FSD, TSD, MoM).
 * **[`src/xlsx_engine/`](src/xlsx_engine/)**: Cloud calculators, S-curve progress tracking, and RAID log generators.
 * **[`src/core/`](src/core/)**: Shared Pydantic data models, corporate brand palettes, and PII sanitization.
-* **[`clean_workspace/`](clean_workspace/)**: 38 golden master enterprise templates extracted from real-world enterprise delivery.
+* **[`clean_workspace/`](clean_workspace/)**: Golden master enterprise templates and sanitization manifests.
+
+---
+
+## 📁 Top-Level Folder Ownership
+
+| Folder | Status | Purpose & Deletion Policy |
+| :--- | :--- | :--- |
+| `src/`, `tests/` | Tracked Source | Core engines, CLI (`bench`), and test suite. Never delete. |
+| `docs/`, `specs/`, `presets/`, `assets/`, `scripts/`, `vendor_packs/` | Tracked Inputs & Docs | Architecture specs, YAML deck/diagram payloads, themes, icons, and helper scripts. |
+| `.agents/`, `.githooks/` | Tracked Tooling | Workspace agent skills (`skills` / `.skills` symlinks) and pre-commit guardrails. |
+| `output/`, `doc_output/`, `project_outputs/`, `TEMP/`, `.venv/`, `.ruff_cache/`, `.pytest_cache/` | Git-Ignored Ephemeral | Compiled outputs, caches, and virtual env. Safe to wipe if outputs are backed up or regenerable. |
+| `raw_source_files/`, `clean_workspace/projects/`, `work_archive/`, `assets/images/` | Git-Ignored Local-Only | Unbacked-up local source files, project copies, and historical archives. **Do not delete without explicit user check.** |
 
 ---
 
