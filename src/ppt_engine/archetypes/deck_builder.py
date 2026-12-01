@@ -341,7 +341,7 @@ class ConsultingDeckBuilder:
         action_title: str = "Modernized Analytics Platform Eliminates ERP Latency and Siloed Data Exports",
         subtitle: Optional[str] = "High-fidelity interface preview running directly on Snowflake Cortex AI and Streamlit serving tiers.",
         screenshot_path: Optional[Union[str, Path]] = None,
-        url: str = "https://finance.snowflakecomputing.com/streamlit/app",
+        url: str = "https://app.snowflakecomputing.com",
         telemetry_badges: Optional[List[str]] = None,
         theme_mode: str = "light",
         aspect_ratio: Optional[str] = "16:9",

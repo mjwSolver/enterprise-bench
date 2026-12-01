@@ -1300,9 +1300,10 @@ def build_gap_analysis_slide(
             border_width_pt=0.75,
         )
 
-        tb_l = slide.shapes.add_textbox(col1_x + Inches(0.18), cur_y + Inches(0.08), col1_w - Inches(0.34), row_h - Inches(0.16))
+        tb_l = slide.shapes.add_textbox(col1_x + Inches(0.22), cur_y + Inches(0.08), col1_w - Inches(0.44), row_h - Inches(0.16))
         tf_l = tb_l.text_frame
         tf_l.word_wrap = True
+        tf_l.vertical_anchor = MSO_ANCHOR.MIDDLE
         tf_l.margin_left = tf_l.margin_right = tf_l.margin_top = tf_l.margin_bottom = 0
 
         p_def = tf_l.paragraphs[0]
@@ -1312,6 +1313,7 @@ def build_gap_analysis_slide(
             p_def.font.size = Pt(9.5)
             p_def.font.bold = True
             p_def.font.color.rgb = theme.get_rgb("muted")
+            p_def.alignment = PP_ALIGN.CENTER
 
         p_dim = tf_l.add_paragraph() if dim.deficit_tag else p_def
         p_dim.text = dim.dimension
@@ -1319,15 +1321,17 @@ def build_gap_analysis_slide(
         p_dim.font.size = Pt(13.5)
         p_dim.font.bold = True
         p_dim.font.color.rgb = theme.get_rgb("primary")
+        p_dim.alignment = PP_ALIGN.CENTER
         if dim.deficit_tag:
             p_dim.space_before = Pt(2)
 
         p_as = tf_l.add_paragraph()
         p_as.text = dim.as_is_state
         p_as.font.name = theme.font_family
-        p_as.font.size = Pt(11.0)
+        p_as.font.size = Pt(12.5)
         p_as.font.color.rgb = theme.get_rgb("secondary")
-        p_as.space_before = Pt(4)
+        p_as.alignment = PP_ALIGN.CENTER
+        p_as.space_before = Pt(5)
 
         # Center Transition Indicator: Pill when lever text exists, otherwise clean right-pointing triangle
         if dim.transition_lever:
@@ -1380,9 +1384,10 @@ def build_gap_analysis_slide(
             border_width_pt=0.75,
         )
 
-        tb_r = slide.shapes.add_textbox(col2_x + Inches(0.18), cur_y + Inches(0.08), col2_w - Inches(0.34), row_h - Inches(0.16))
+        tb_r = slide.shapes.add_textbox(col2_x + Inches(0.22), cur_y + Inches(0.08), col2_w - Inches(0.44), row_h - Inches(0.16))
         tf_r = tb_r.text_frame
         tf_r.word_wrap = True
+        tf_r.vertical_anchor = MSO_ANCHOR.MIDDLE
         tf_r.margin_left = tf_r.margin_right = tf_r.margin_top = tf_r.margin_bottom = 0
 
         p_top_r = tf_r.paragraphs[0]
@@ -1400,14 +1405,16 @@ def build_gap_analysis_slide(
             r_delta.font.size = Pt(13.5)
             r_delta.font.bold = True
             r_delta.font.color.rgb = theme.get_rgb("accent")
+            p_top_r.alignment = PP_ALIGN.CENTER
 
         p_to = tf_r.add_paragraph() if dim.impact_delta else p_top_r
         p_to.text = dim.to_be_state
         p_to.font.name = theme.font_family
-        p_to.font.size = Pt(11.0)
+        p_to.font.size = Pt(12.5)
         p_to.font.color.rgb = theme.get_rgb("primary")
+        p_to.alignment = PP_ALIGN.CENTER
         if dim.impact_delta:
-            p_to.space_before = Pt(4)
+            p_to.space_before = Pt(5)
 
     if takeaway:
         add_takeaway_bar(slide, theme, takeaway, top_y=Inches(6.28), left_x=col1_x, width=Inches(11.733), height=Inches(0.54))

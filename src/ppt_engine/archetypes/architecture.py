@@ -40,7 +40,7 @@ def build_browser_mockup_slide(
     action_title: str = "Modernized Analytics Platform Eliminates ERP Latency and Siloed Data Exports",
     subtitle: Optional[str] = None,
     screenshot_path: Optional[Union[str, Path]] = None,
-    url: str = "https://finance.snowflakecomputing.com/streamlit/app",
+    url: str = "https://app.snowflakecomputing.com",
     telemetry_badges: Optional[List[str]] = None,
     theme_mode: str = "light",
     aspect_ratio: Optional[str] = "16:9",
@@ -165,7 +165,8 @@ def build_browser_mockup_slide(
             tf_c = c_card.text_frame
             tf_c.word_wrap = True
             is_centered = str(t_item.get("align", "")).lower() == "center" or num_cards == 1
-            tf_c.vertical_anchor = MSO_ANCHOR.MIDDLE if is_centered else MSO_ANCHOR.TOP
+            v_align = str(t_item.get("vertical_align", "middle")).lower()
+            tf_c.vertical_anchor = MSO_ANCHOR.TOP if v_align == "top" else MSO_ANCHOR.MIDDLE
             tf_c.margin_left = Inches(0.16)
             tf_c.margin_right = Inches(0.16)
             tf_c.margin_top = Inches(0.08)
@@ -180,8 +181,7 @@ def build_browser_mockup_slide(
                 p_tag.font.size = Pt(8.5)
                 p_tag.font.bold = True
                 p_tag.font.color.rgb = accent_rgb
-                if is_centered:
-                    p_tag.alignment = PP_ALIGN.CENTER
+                p_tag.alignment = PP_ALIGN.CENTER if is_centered else PP_ALIGN.LEFT
                 has_first_para = True
 
             card_title = t_item.get("title", "")
@@ -194,8 +194,7 @@ def build_browser_mockup_slide(
                 p_tit.font.color.rgb = theme.get_rgb("primary")
                 if has_first_para:
                     p_tit.space_before = Pt(3)
-                if is_centered:
-                    p_tit.alignment = PP_ALIGN.CENTER
+                p_tit.alignment = PP_ALIGN.CENTER if is_centered else PP_ALIGN.LEFT
                 has_first_para = True
 
             body_val = t_item.get("body") or t_item.get("desc") or t_item.get("description") or ""

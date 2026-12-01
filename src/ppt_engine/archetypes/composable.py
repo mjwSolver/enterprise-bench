@@ -1290,12 +1290,16 @@ def render_card_grid_widget(
             tb = slide.shapes.add_textbox(to_emu(cx + pad_x), body_top, to_emu(card_w - pad_x * 2), body_h)
             tf = tb.text_frame
             tf.word_wrap = True
+            v_align = str((itm.get("vertical_align") if isinstance(itm, dict) else getattr(itm, "vertical_align", None)) or "middle").strip().lower()
+            tf.vertical_anchor = MSO_ANCHOR.TOP if v_align == "top" else MSO_ANCHOR.MIDDLE
             tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
             first_para = True
         else:
             tb = slide.shapes.add_textbox(to_emu(cx + pad_x), to_emu(cy + pad_y), to_emu(card_w - pad_x * 2), to_emu(card_h - pad_y * 2))
             tf = tb.text_frame
             tf.word_wrap = True
+            v_align = str((itm.get("vertical_align") if isinstance(itm, dict) else getattr(itm, "vertical_align", None)) or "middle").strip().lower()
+            tf.vertical_anchor = MSO_ANCHOR.TOP if v_align == "top" else MSO_ANCHOR.MIDDLE
             tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
             p_t = tf.paragraphs[0]
             p_t.text = title

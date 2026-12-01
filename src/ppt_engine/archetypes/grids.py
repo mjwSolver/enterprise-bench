@@ -123,7 +123,8 @@ def build_split_hero_slide(
     p_lbl.space_before = Pt(4)
 
     # Native DrawingML Hairline Divider inside hero card (replaces broken text em-dash divider)
-    hero_div_y = content_y + Inches(2.32)
+    has_eyebrow = bool(hero_eyebrow and str(hero_eyebrow).strip())
+    hero_div_y = content_y + Inches(2.25 if has_eyebrow else 1.85)
     h_div = slide.shapes.add_shape(
         MSO_SHAPE.RECTANGLE,
         hero_x + Inches(0.28),
@@ -143,7 +144,7 @@ def build_split_hero_slide(
             hero_x + Inches(0.28),
             hero_div_y + Inches(0.18),
             hero_w - Inches(0.56),
-            content_h - (hero_div_y - content_y) - Inches(0.36),
+            content_h - (hero_div_y - content_y) - Inches(0.32),
         )
         sub_tf = sub_tb.text_frame
         sub_tf.word_wrap = True
@@ -151,7 +152,7 @@ def build_split_hero_slide(
         p_sub = sub_tf.paragraphs[0]
         p_sub.text = hero_stat_subtext
         p_sub.font.name = theme.font_family
-        p_sub.font.size = Pt(10.5)
+        p_sub.font.size = Pt(16.0 if len(str(hero_stat_subtext)) <= 180 else 13.0)
         p_sub.font.color.rgb = hex_to_rgb("#CBD5E1")
 
     # 2. Right 2/3 Unbordered Narrative Detail Area
@@ -196,11 +197,12 @@ def build_split_hero_slide(
 
         p_desc = desc_tf.paragraphs[0]
         p_desc.text = ""
+        body_font_pt = 16.0 if n_blocks <= 2 else (13.0 if n_blocks == 3 else 11.0)
         append_formatted_runs(
             paragraph=p_desc,
             text=str(block.description or ""),
             font_name=theme.font_family,
-            font_size_pt=10.5,
+            font_size_pt=body_font_pt,
             font_color=theme.get_rgb("secondary"),
             lead_color=theme.get_rgb("primary"),
             auto_colon_lead=True,
@@ -979,7 +981,7 @@ def build_takeaway_columns_slide(
         p_t = tf_t.paragraphs[0]
         p_t.text = col_title
         p_t.font.name = theme.font_family_header
-        p_t.font.size = Pt(13.5)
+        p_t.font.size = Pt(14.5 if (len(cols) <= 3 and len(points) <= 2) else 13.5)
         p_t.font.bold = True
         p_t.font.color.rgb = theme.get_rgb("primary")
 
@@ -988,7 +990,7 @@ def build_takeaway_columns_slide(
         draw_hairline(slide, Inches(cx_in), Inches(rule_y_in), Inches(col_w_in), col_accent, width_pt=1.0)
 
         # Body paragraphs
-        body_y_in = rule_y_in + 0.14
+        body_y_in = rule_y_in + 0.16
         tb_b = slide.shapes.add_textbox(
             Inches(cx_in),
             Inches(body_y_in),
@@ -999,11 +1001,22 @@ def build_takeaway_columns_slide(
         tf_b.word_wrap = True
         tf_b.margin_left = tf_b.margin_right = tf_b.margin_top = tf_b.margin_bottom = 0
 
-        font_pt = 10.5 if len(points) <= 4 else 9.5
+        if len(points) <= 2:
+            font_pt = 13.0 if len(cols) <= 2 else 12.0
+            sp_before = 14
+        elif len(points) == 3:
+            font_pt = 11.5
+            sp_before = 10
+        elif len(points) == 4:
+            font_pt = 10.5
+            sp_before = 8
+        else:
+            font_pt = 9.5
+            sp_before = 6
         for p_i, pt_text in enumerate(points):
             p_b = tf_b.paragraphs[0] if p_i == 0 else tf_b.add_paragraph()
             if p_i > 0:
-                p_b.space_before = Pt(8 if len(points) <= 4 else 6)
+                p_b.space_before = Pt(sp_before)
             append_formatted_runs(
                 paragraph=p_b,
                 text=str(pt_text),

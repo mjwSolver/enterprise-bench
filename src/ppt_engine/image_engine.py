@@ -842,7 +842,7 @@ class TelemetryBadge:
 @dataclass
 class BrowserMockupConfig:
     """Configuration options for high-fidelity macOS browser mockup container."""
-    url: str = "https://finance.snowflakecomputing.com/streamlit/app"
+    url: str = "https://app.snowflakecomputing.com"
     title: Optional[str] = None
     theme_mode: str = "light"  # "light" or "dark"
     header_fill: Optional[str] = None
@@ -1152,7 +1152,7 @@ class BrowserMockupContainer:
 
 def frame_browser_mockup(
     image_input: Union[Image.Image, str, Path],
-    url: str = "https://finance.snowflakecomputing.com/streamlit/app",
+    url: str = "https://app.snowflakecomputing.com",
     title: Optional[str] = None,
     theme_mode: str = "light",
     target_dpi: int = 300,

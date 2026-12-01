@@ -113,7 +113,7 @@ class PowerPointDesktopManager:
         script = (
             'tell application "Microsoft PowerPoint"\n'
             '    set outList to {}\n'
-            '    repeat with p in presentations\n'
+            '    repeat with p in (get presentations)\n'
             '        set pFull to ""\n'
             '        try\n'
             '            set pFull to (full name of p) as text\n'
@@ -172,7 +172,7 @@ class PowerPointDesktopManager:
             set targetName to item 3 of argv
             set targetIsBare to item 4 of argv
             tell application "Microsoft PowerPoint"
-                repeat with p in presentations
+                repeat with p in (get presentations)
                     set pFull to ""
                     try
                         set pFull to (full name of p) as text

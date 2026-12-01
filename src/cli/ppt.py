@@ -309,6 +309,10 @@ def build_ppt_deck(
 
     rprint(f"[cyan]ℹ Building presentation deck:[/cyan] [bold]{deck_type}[/bold] from [bold]{config_path.name}[/bold]")
 
+    # Dismiss any stale cached window of the target deck in macOS PowerPoint before overwriting
+    from src.cli.utils import close_target_presentation
+    close_target_presentation(out_path)
+
     if deck_type in (
         "presales_pitch_deck",
         "pitch_deck",
@@ -482,7 +486,7 @@ def check_ppt_resources(
 def frame_mockup_cli(
     input_image: Optional[str] = typer.Option(None, "--input", "-i", help="Path to input screenshot image (defaults to pitch deck sample if omitted)"),
     output_image: Optional[str] = typer.Option(None, "--output", "-o", help="Path to save framed mockup PNG"),
-    url: str = typer.Option("https://finance.snowflakecomputing.com/streamlit/app", "--url", "-u", help="URL displayed in browser pill"),
+    url: str = typer.Option("https://app.snowflakecomputing.com", "--url", "-u", help="URL displayed in browser pill"),
     title: Optional[str] = typer.Option(None, "--title", "-t", help="Window title"),
     theme: str = typer.Option("light", "--theme", help="Browser chrome theme: 'light' or 'dark'"),
     dpi: int = typer.Option(300, "--dpi", help="Target DPI scaling (minimum 200)"),

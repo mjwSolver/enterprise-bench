@@ -654,7 +654,7 @@ class PitchDeckBuilder:
                 action_title=cfg.get("title", "Interface & System Preview"),
                 subtitle=cfg.get("subtitle"),
                 screenshot_path=cfg.get("screenshot_path") or cfg.get("screenshot") or cfg.get("image_path"),
-                url=cfg.get("url", "https://finance.snowflakecomputing.com/streamlit/app"),
+                url=cfg.get("url", "https://app.snowflakecomputing.com"),
                 telemetry_badges=cfg.get("telemetry_badges"),
                 theme_mode=cfg.get("theme_mode", "light"),
                 takeaways_title=cfg.get("takeaways_title"),

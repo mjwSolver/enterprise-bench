@@ -47,7 +47,7 @@ def test_desktop_manager_canonical_path_matching_avoids_basename_collision(tmp_p
             return res
         if cmd[0] == "osascript":
             script_arg = cmd[2]
-            if "repeat with p in presentations" in script_arg and "saved of p" not in script_arg and "close p" not in script_arg:
+            if "repeat with p in (get presentations)" in script_arg and "saved of p" not in script_arg and "close p" not in script_arg:
                 # list_open_presentations -> only deck_a is open
                 res.returncode = 0
                 res.stdout = f"{deck_a.resolve()}\n"

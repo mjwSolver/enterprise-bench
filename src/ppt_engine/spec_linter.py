@@ -50,6 +50,22 @@ _MD_LIST_BULLET_RE = re.compile(r"(?:^|\n)\s*[-*+]\s+\S+")
 _MD_BOLD_RE = re.compile(r"\*\*[^*]+\*\*|__[^_]+__")
 _MD_LEADING_BULLET_RE = re.compile(r"^\s*[-*+•–]\s+")
 
+# Local file / internal doc citation patterns forbidden in client-facing source footers (LINT013)
+_LOCAL_SOURCE_RE = re.compile(
+    r"(?:"
+    r"\b[\w\-/]+\.(?:md|sql|py|ya?ml|json|csv|parquet|png|jpe?g|pdf|txt|ipynb)\b"
+    r"|\bFINDING_[A-Z0-9_]+\b"
+    r"|\b(?:assets|project_knowledge|docs|scripts|scratch)/[\w\-./]+"
+    r"|(?:/[Uu]sers/|/[Hh]ome/|/[Tt]mp/|[A-Za-z]:\\)"
+    r")",
+    re.IGNORECASE,
+)
+
+# Premature raw data metrics on intro / agenda slides (LINT014)
+_INTRO_DATA_METRIC_RE = re.compile(
+    r"(?:\b\d+(?:\.\d+)?\s*[KkMmBb]\b|\b\d{1,3}(?:,\d{3})+\b|\b\d+(?:\.\d+)?%)"
+)
+
 
 @dataclass
 class LintIssue:
@@ -1443,6 +1459,70 @@ def lint_presentation_spec(
                     archetype=arch,
                     message=f"workstream_runbook provides {len(pic)} pic_matrix rows, but archetype renders at most 4.",
                     suggestion="Limit pic_matrix to <= 4 rows.",
+                )
+
+        # ---------------------------------------------------------------------
+        # Rule LINT013: Zero Local File / Internal Doc Citations in Source Footers
+        # ---------------------------------------------------------------------
+        # Client-facing slide sources must cite queryable external systems (DB tables,
+        # views, semantic layers, published reports), never local repo files or findings.
+        src_str = str(slide.get("source") or "").strip()
+        if src_str:
+            local_hits = _LOCAL_SOURCE_RE.findall(src_str)
+            if local_hits:
+                sample = ", ".join(dict.fromkeys(h.strip() for h in local_hits))[:100]
+                report.add_issue(
+                    rule_id="LINT013_LOCAL_SOURCE_CITATION",
+                    severity="ERROR",
+                    slide_idx=idx,
+                    archetype=arch,
+                    message=f"Slide source cites local/internal file reference(s): {sample}.",
+                    suggestion="Replace local file or finding references with live, client-verifiable database tables, views, or semantic layers.",
+                )
+
+        # ---------------------------------------------------------------------
+        # Rule LINT014: Intro Contamination with Premature Data Metrics
+        # ---------------------------------------------------------------------
+        # Opening cover/agenda slides should establish structure and scope without
+        # dropping unverified raw counts (e.g. '10K', '22K', '68.3%') before definitions.
+        title_low = str(slide.get("title") or slide.get("action_title") or "").lower()
+        tracker_low = str(slide.get("tracker") or "").lower()
+        is_intro_slide = (
+            arch in ("cover", "agenda", "toc")
+            or (idx <= 2 and any(k in title_low or k in tracker_low for k in ("agenda", "lay of the land", "welcome", "overview", "roadmap")))
+        )
+        if is_intro_slide:
+            intro_chunks: List[str] = []
+            for k in ("subtitle", "description", "tagline"):
+                if isinstance(slide.get(k), str):
+                    intro_chunks.append(slide[k])
+            for sec in slide.get("sections") or []:
+                if isinstance(sec, dict):
+                    for r in sec.get("rows") or []:
+                        if isinstance(r, dict):
+                            intro_chunks.append(str(r.get("title") or ""))
+                            intro_chunks.append(str(r.get("description") or ""))
+            for col in slide.get("columns") or []:
+                if isinstance(col, dict):
+                    for pt in col.get("points") or col.get("bullets") or []:
+                        intro_chunks.append(str(pt))
+            for item in slide.get("items") or slide.get("bullets") or []:
+                if isinstance(item, str):
+                    intro_chunks.append(item)
+                elif isinstance(item, dict):
+                    intro_chunks.append(str(item.get("title") or ""))
+                    intro_chunks.append(str(item.get("description") or ""))
+            joined_intro = " ".join(intro_chunks)
+            metric_hits = _INTRO_DATA_METRIC_RE.findall(joined_intro)
+            if metric_hits:
+                sample_m = ", ".join(dict.fromkeys(metric_hits[:4]))
+                report.add_issue(
+                    rule_id="LINT014_INTRO_DATA_CONTAMINATION",
+                    severity="WARNING",
+                    slide_idx=idx,
+                    archetype=arch,
+                    message=f"Intro/agenda slide introduces raw data metric(s) ({sample_m}) before scope and definitions are established.",
+                    suggestion="Keep opening/agenda slides conceptual and move raw counts to dedicated evidence slides so stakeholders do not challenge numbers prematurely.",
                 )
 
     # -------------------------------------------------------------------------

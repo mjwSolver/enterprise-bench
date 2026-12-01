@@ -263,6 +263,7 @@ class Tier1GeometricLinter:
         issues.extend(self.check_asset_resolution())
         issues.extend(self.check_contrast_and_readability())
         issues.extend(self.check_excessive_node_density())
+        issues.extend(self.check_parallel_swimlane_balance())
         return issues
 
     # Alias for backward compatibility
@@ -1960,6 +1961,97 @@ class Tier1GeometricLinter:
                             f"If this is a dense reading deck or appendix runbook, set 'allow_dense_typography: true'."
                         ),
                         coords=(self.container_boxes[c.id].x, self.container_boxes[c.id].y, self.container_boxes[c.id].w, self.container_boxes[c.id].h) if c.id in self.container_boxes else None,
+                    ))
+
+        return issues
+
+    # =========================================================================
+    # Rule 21: Parallel Swimlane Visual Balance Check (SWIMLANE_ASYMMETRY)
+    # =========================================================================
+    def check_parallel_swimlane_balance(self) -> List[AuditIssue]:
+        """
+        Detects parallel swimlane containers (2+ peer containers sharing similar
+        width/x-alignment when stacked vertically, or similar height/y-alignment
+        when side-by-side) with lopsided node counts (spread >= 2) or asymmetric
+        sub-branch numbering (e.g., '2a.'/'2b.' present in one lane while a peer
+        lane lacks matching sub-branch labels).
+        """
+        issues: List[AuditIssue] = []
+        if len(self.spec.containers) < 2:
+            return issues
+
+        # Map each container to its contained nodes
+        c_nodes: Dict[str, List[NodeSpec]] = {}
+        for c in self.spec.containers:
+            cb = self.container_boxes.get(c.id)
+            if not cb:
+                continue
+            contained = [
+                n for n in self.spec.nodes
+                if getattr(n, "container_id", None) == c.id or (
+                    n.id in self.node_boxes and cb.contains(self.node_boxes[n.id].cx, self.node_boxes[n.id].cy)
+                )
+            ]
+            c_nodes[c.id] = contained
+
+        # Group horizontal stacked swimlanes (same x +/- 30px, similar width +/- 60px)
+        lane_groups: List[List[ContainerSpec]] = []
+        used: Set[str] = set()
+        for c in self.spec.containers:
+            if c.id in used or c.id not in self.container_boxes:
+                continue
+            cb = self.container_boxes[c.id]
+            peers = [c]
+            for other in self.spec.containers:
+                if other.id == c.id or other.id in used or other.id not in self.container_boxes:
+                    continue
+                ob = self.container_boxes[other.id]
+                # Horizontal stacked swimlanes (wide strips stacked vertically)
+                if cb.w >= 450.0 and abs(cb.x - ob.x) <= 30.0 and abs(cb.w - ob.w) <= 60.0:
+                    peers.append(other)
+            if len(peers) >= 2:
+                for p in peers:
+                    used.add(p.id)
+                lane_groups.append(peers)
+
+        sub_branch_re = re.compile(r"\b\d+[ab]\b", re.IGNORECASE)
+        for group in lane_groups:
+            counts = {c.id: len(c_nodes.get(c.id, [])) for c in group}
+            non_empty = {cid: cnt for cid, cnt in counts.items() if cnt > 0}
+            if len(non_empty) < 2:
+                continue
+            max_cnt = max(non_empty.values())
+            min_cnt = min(non_empty.values())
+            if max_cnt - min_cnt >= 2:
+                summary = ", ".join(f"{cid}={cnt}" for cid, cnt in non_empty.items())
+                issues.append(AuditIssue(
+                    severity="WARNING",
+                    category="SWIMLANE_ASYMMETRY",
+                    element_id=group[0].id,
+                    description=(
+                        f"Parallel swimlanes have unbalanced node counts ({summary}; spread={max_cnt - min_cnt})."
+                    ),
+                    suggested_fix="Balance parallel swimlanes by aligning stage depth or splitting terminal branches consistently across peer lanes.",
+                ))
+
+            # Check asymmetric sub-branch numbering (e.g. 2a/2b vs missing 3a/3b)
+            lanes_with_sub = [
+                c.id for c in group
+                if any(sub_branch_re.search(n.title or "") for n in c_nodes.get(c.id, []))
+            ]
+            if 0 < len(lanes_with_sub) < len(non_empty):
+                missing = [cid for cid in non_empty if cid not in lanes_with_sub]
+                # Only warn when a missing lane has >= 2 nodes (i.e. a multi-step flow lane, not a 1-card summary banner)
+                multi_missing = [cid for cid in missing if non_empty[cid] >= 2]
+                if multi_missing:
+                    issues.append(AuditIssue(
+                        severity="INFO",
+                        category="SWIMLANE_ASYMMETRY",
+                        element_id=multi_missing[0],
+                        description=(
+                            f"Swimlane(s) {lanes_with_sub} use numbered sub-branches (e.g. Xa/Xb) while peer lane(s) {multi_missing} do not."
+                        ),
+                        suggested_fix="Verify whether peer swimlane(s) should also display matching terminal sub-branches (e.g. ongoing vs completed).",
                     ))
 
         return issues

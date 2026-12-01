@@ -133,13 +133,12 @@ def build_chevron_process_slide(
         getattr(s, "is_current", False) or str(s.status or "").strip().upper() == "IN PROGRESS"
         for s in steps
     )
-    chevron_y = resolve_content_top(header_bottom, gap_in=(0.38 if has_pin else 0.18))
+    base_top = resolve_content_top(header_bottom, gap_in=(0.38 if has_pin else 0.18))
     chevron_h = Inches(0.56)
     gap = Inches(0.12)
     step_w = (total_w - (n_steps - 1) * gap) / n_steps
-    card_y = chevron_y + chevron_h + Inches(0.08)
     bottom_limit = Inches(6.14 if takeaway else 6.86)
-    max_avail_h = max(Inches(2.10), bottom_limit - card_y)
+    max_avail_h = max(Inches(2.10), bottom_limit - (base_top + chevron_h + Inches(0.08)))
 
     # Size card_h proportionally to actual step content so sparse flows don't leave ~65% blank void.
     step_inner_w_in = max(1.2, (step_w - Inches(0.30)) / 914400.0)
@@ -166,6 +165,10 @@ def build_chevron_process_slide(
         max_est_h_in = max(max_est_h_in, h_in)
 
     card_h = min(max_avail_h, max(Inches(2.10), Inches(max_est_h_in + 0.52)))
+    total_group_h = chevron_h + Inches(0.08) + card_h
+    vertical_slack = max(0, bottom_limit - base_top - total_group_h)
+    chevron_y = base_top + int(vertical_slack * 0.45)
+    card_y = chevron_y + chevron_h + Inches(0.08)
     chevron_pt = 10.5 if n_steps <= 3 else (10.0 if n_steps == 4 else 9.5)
 
     base_primary = theme.get_rgb("primary")

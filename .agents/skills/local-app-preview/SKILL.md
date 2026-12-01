@@ -74,28 +74,44 @@ open -a "Microsoft PowerPoint" "<path_to_file.pptx>"
 osascript -e 'tell application "Microsoft PowerPoint" to activate'
 ```
 
-#### 🔄 In-Situ Recompilation & Refresh Protocol (Dismiss Target Presentation)
-When modifying, re-generating, or micro-patching a PowerPoint file previously opened on desktop:
-1. Microsoft PowerPoint for Mac does **not** auto-reload modified files from disk; it caches the open presentation in memory.
-2. Saving or recompiling while the presentation is open results in stale preview display and creates an overwrite collision risk (AutoSave or `Cmd+S` overwrites disk changes).
-3. Always dismiss the target presentation window before saving new changes to disk (without quitting PowerPoint or closing other open decks):
+#### 🔄 Live PowerPoint Co-Editing & Refresh Protocol
+Microsoft PowerPoint for Mac caches open presentations in memory and does **not** auto-reload disk changes. Follow these three rules strictly so user edits are never clobbered:
+1. **Plain `"pop it"` / `"show me"` (Zero Dismissal When Unrecompiled):** When **no** disk recompile occurred since the file was opened, run `open -a "Microsoft PowerPoint" "<path_to_file.pptx>"` (and `activate` only if focus was requested) **without** `close p saving no` so unsaved in-memory edits are never wiped.
+2. **Standby Freeze & Pre-Close Diff Gate:** When the user is editing in PowerPoint (`"standby"`, `"let me edit"`), freeze all `.pptx` writes and window closures until they confirm `Cmd+S`. Before running `close p saving no` for a recompile or explicit refresh, check disk `mtime` via `stat` (prompting for `Cmd+S` if stale) and complete the YAML round-trip diff (`enterprise-bench-ops` §8) so manual edits and slide-sorter moves are synced back into YAML first.
+3. **Verified Window Dismissal (Recompile / Explicit Refresh Only):** When recompiling on disk or when the user explicitly requests closing/refreshing a cached window, dismiss the target presentation *only after* verifying edits are saved and synced to YAML, and confirm via `osascript` that it actually closed before rebuilding/reopening:
 ```bash
 TARGET_NAME="$(basename "<path_to_file.pptx>")"
+TARGET_STEM="${TARGET_NAME%.pptx}"
 if pgrep -x "Microsoft PowerPoint" >/dev/null 2>&1; then
   osascript -e '
   on run argv
     set targetName to item 1 of argv
+    set targetStem to item 2 of argv
     tell application "Microsoft PowerPoint"
-      repeat with p in presentations
-        if name of p is targetName then
+      repeat with i from (count of presentations) to 1 by -1
+        set p to presentation i
+        set pName to name of p
+        if pName is targetName or pName is targetStem then
           close p saving no
         end if
       end repeat
+      delay 0.3
+      set stillOpen to 0
+      repeat with i from 1 to (count of presentations)
+        set pName to name of presentation i
+        if pName is targetName or pName is targetStem then
+          set stillOpen to stillOpen + 1
+        end if
+      end repeat
+      return stillOpen
     end tell
-  end run' "$TARGET_NAME"
+  end run' "$TARGET_NAME" "$TARGET_STEM"
+else
+  echo 0
 fi
+# Expected output: 0 (confirm cached presentation actually closed before rebuilding/reopening)
 ```
-*(Note: `src.cli.utils.close_target_presentation` executes this check and dismissal automatically in compilation and CLI generation pipelines).*
+*(Note: `src.cli.utils.close_target_presentation` executes dismissal automatically in compilation pipelines—never invoke it while in Standby Freeze or before completing the Pre-Close Diff Gate).*
 
 ### 📐 Diagrams (`.drawio`, `.svg`, `.png`) & Images
 ```bash
