@@ -297,7 +297,7 @@ class SVGCompiler:
 
         # Regular Rectangular or Rounded Card
         filter_str = ' filter="url(#card-shadow)"' if n.shadow else ''
-        rx_val = 14.0 if n.is_rounded else 0.0
+        rx_val = (max(0.0, n.corner_radius) if n.corner_radius is not None else 14.0) if n.is_rounded else 0.0
 
         lines.extend([
             f'  <g{filter_str}>',

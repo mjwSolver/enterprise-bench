@@ -399,6 +399,7 @@ class NodeSpec(BaseModel):
     elastic_text: Optional[bool] = None  # None = auto-detect by geometric envelope; True = force; False = disable
     is_cylinder: bool = False
     is_rounded: bool = True
+    corner_radius: Optional[float] = None  # px; None preserves default rounded radius (14px)
     shadow: bool = False
     valign: Literal["middle", "top", "bottom"] = "middle"
     align: Literal["center", "left", "right"] = "center"

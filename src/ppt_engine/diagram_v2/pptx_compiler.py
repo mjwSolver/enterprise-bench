@@ -978,6 +978,9 @@ class PPTXCompiler:
         shape_type = MSO_SHAPE.CAN if is_cylinder else (MSO_SHAPE.ROUNDED_RECTANGLE if n.is_rounded else MSO_SHAPE.RECTANGLE)
 
         card = slide.shapes.add_shape(shape_type, Inches(box.x), Inches(box.y), Inches(box.w), Inches(box.h))
+        if shape_type == MSO_SHAPE.ROUNDED_RECTANGLE and n.corner_radius is not None:
+            min_dim_px = max(1.0, min(box.w, box.h) * 90.0)
+            card.adjustments[0] = max(0.0, min(0.5, n.corner_radius / min_dim_px))
         card.name = f"node:{n.id}"
         card.fill.solid()
         card.fill.fore_color.rgb = _hex_to_rgb(n.fill_hex)

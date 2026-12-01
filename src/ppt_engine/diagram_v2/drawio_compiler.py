@@ -308,8 +308,12 @@ class DrawIOCompiler:
                 f"align=center;verticalAlign=middle;"
             )
         else:
+            if n.corner_radius is not None:
+                arc_attr = f"rounded=1;absoluteArcSize=1;arcSize={max(0, int(round(n.corner_radius * 2)))};"
+            else:
+                arc_attr = "rounded=1;arcSize=12;"
             style = (
-                f"rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor={fill_hex};strokeColor={stroke_hex};"
+                f"{arc_attr}whiteSpace=wrap;html=1;fillColor={fill_hex};strokeColor={stroke_hex};"
                 f"strokeWidth={n.stroke_width};{dashed_style}shadow={shadow_val};fontFamily=Helvetica, Arial, sans-serif;"
                 f"align=center;verticalAlign=middle;"
             )
