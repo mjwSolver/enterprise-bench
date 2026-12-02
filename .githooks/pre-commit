@@ -95,7 +95,7 @@ for hub in hubs:
             errs.append(f"[BUDGET] {rel_str}: {len(lines)} > {BUDGETS['INDEX.md']}")
 
     seen = {}
-    check_dup = rel_str in ("HANDOVER.md", "FEATURE_BACKLOG.md", "CONTEXT.md", *INDEX_FILES)
+    check_dup = rel_str in ("HANDOVER.md", "FEATURE_BACKLOG.md", "CONTEXT.md", "AGENTS.md", *INDEX_FILES)
     cleaned = re.sub(r"````.*?````|```.*?```", "", text, flags=re.DOTALL)
     for ln, line in enumerate(cleaned.splitlines(), 1):
         for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", re.sub(r"`[^`]+`", "", line)):

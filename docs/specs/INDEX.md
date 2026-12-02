@@ -26,6 +26,7 @@
 * [`in_flight_verification_and_corridor_geometry.md`](in_flight_verification_and_corridor_geometry.md): Minimum connector corridor span invariant, Postel's Law aliasing, and PKZip validation.
 * [`ingress_bus_routing_architecture.md`](ingress_bus_routing_architecture.md): Shared trunk-line bus architecture for multi-source event streaming diagrams.
 * [`powerpoint_slide_geometry.md`](powerpoint_slide_geometry.md): Container geometry, sharp top stripes, cover metadata, and centered-block alignment.
+* [`presentation_base_floor.md`](presentation_base_floor.md): Default Base Floor visual, typographic, copy, and anti-echo invariants for consulting decks and diagrams.
 * [`pptx_decompiler_and_yaml_reconciliation_engine.md`](pptx_decompiler_and_yaml_reconciliation_engine.md): Bidirectional OpenXML shape stamping, PPTX decompiler, and AST reconciliation.
 * [`pptx_file_watcher_and_geometric_reconciliation.md`](pptx_file_watcher_and_geometric_reconciliation.md): Autonomous PPTX watcher daemon and $0.05''$ grid-snapped reverse sync.
 

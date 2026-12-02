@@ -16,7 +16,8 @@
 | Registry / File | Contents |
 | :--- | :--- |
 | [`specs/INDEX.md`](specs/INDEX.md) | Permanent subsystem specs, SOPs, and presentation design contracts |
-| [`decisions/ADR_DECLARATIVE_YAML_VS_IMPERATIVE_PYTHON.md`](decisions/ADR_DECLARATIVE_YAML_VS_IMPERATIVE_PYTHON.md) | Architecture Decision Record: Declarative YAML vs. imperative scripts |
+| [`decisions/ADR_DECLARATIVE_YAML_VS_IMPERATIVE_PYTHON.md`](decisions/ADR_DECLARATIVE_YAML_VS_IMPERATIVE_PYTHON.md) | ADR: Declarative YAML vs. imperative layout scripts |
+| [`decisions/ADR_OFFICECLI_EVALUATION_AND_NATIVE_ROUTING.md`](decisions/ADR_OFFICECLI_EVALUATION_AND_NATIVE_ROUTING.md) | ADR: 3-Lane native routing triad (inspired by OfficeCLI) |
 | [`backlog/INDEX.md`](backlog/INDEX.md) | Sprint roadmaps, pending sign-offs, and exploratory proposals |
 | [`handovers/INDEX.md`](handovers/INDEX.md) | Active $\le 10$ rolling handovers and contractor guide |
 | [`handovers/handover_archive/README.md`](handovers/handover_archive/README.md) | Archived historical handover briefings (28 rotated briefs) |
