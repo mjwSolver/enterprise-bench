@@ -55,4 +55,99 @@ if [ $FAILED -ne 0 ]; then
     exit 1
 fi
 
+# Documentation Hub & Link Preflight Gate (project-knowledge-scout Recipe E; DOCSCOUT_SKIP=1 to bypass)
+if [ "${DOCSCOUT_SKIP:-0}" != "1" ]; then
+    python3 - <<'EOF'
+import datetime as dt, re, subprocess, sys
+from pathlib import Path
+
+BUDGETS = {"HANDOVER.md": 80, "FEATURE_BACKLOG.md": 80, "CONTEXT.md": 30, "INDEX.md": 40}
+INDEX_FILES = ("docs/INDEX.md",)
+CODE_DIRS = ("src/", "scripts/")
+DOC_DIRS = ("HANDOVER.md", "CONTEXT.md", "FEATURE_BACKLOG.md", "README.md", "docs/")
+SKIP_PFX = ("http://", "https://", "mailto:", "application/", "text/", "image/")
+
+root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()).resolve()
+today = dt.date.today()
+
+cands = [root / f for f in ("HANDOVER.md", "FEATURE_BACKLOG.md", "CONTEXT.md", "AGENTS.md", "README.md", *INDEX_FILES)]
+docs_dir = root / "docs"
+if docs_dir.is_dir():
+    for pat in ("*/INDEX.md", "handovers/handover_archive/README.md"):
+        cands.extend(sorted(docs_dir.glob(pat)))
+hubs = list(dict.fromkeys(p.resolve() for p in cands if p.exists() and p.is_file()))
+
+errs, warns = [], []
+for hub in hubs:
+    rel = hub.relative_to(root)
+    rel_str = rel.as_posix()
+    text = hub.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+
+    if rel_str in ("HANDOVER.md", "FEATURE_BACKLOG.md", "CONTEXT.md"):
+        if len(lines) > BUDGETS[rel_str]:
+            errs.append(f"[BUDGET] {rel_str}: {len(lines)} > {BUDGETS[rel_str]}")
+    elif rel_str == "AGENTS.md":
+        if len(lines) > 50:
+            warns.append(f"[BUDGET] AGENTS.md: {len(lines)} > 50 (advisory)")
+    elif rel_str in INDEX_FILES:
+        if len(lines) > BUDGETS["INDEX.md"]:
+            errs.append(f"[BUDGET] {rel_str}: {len(lines)} > {BUDGETS['INDEX.md']}")
+
+    seen = {}
+    check_dup = rel_str in ("HANDOVER.md", "FEATURE_BACKLOG.md", "CONTEXT.md", *INDEX_FILES)
+    cleaned = re.sub(r"````.*?````|```.*?```", "", text, flags=re.DOTALL)
+    for ln, line in enumerate(cleaned.splitlines(), 1):
+        for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", re.sub(r"`[^`]+`", "", line)):
+            raw = m.group(1).strip()
+            tgt = raw.split("#", 1)[0].strip()
+            if not tgt or tgt.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            if tgt.startswith("file://"):
+                errs.append(f"[ABS_LINK] {rel_str}:{ln}: {raw}")
+                continue
+            rp = (hub.parent / tgt).resolve()
+            if not rp.exists():
+                errs.append(f"[BROKEN_LINK] {rel_str}:{ln}: '{tgt}'")
+            elif check_dup:
+                norm = rp.relative_to(root).as_posix() if rp.is_relative_to(root) else str(rp)
+                if norm in seen:
+                    errs.append(f"[DUPLICATE_LINK] {rel_str}:{ln}: '{tgt}' (line {seen[norm]})")
+                else:
+                    seen[norm] = ln
+
+    hdr = "\n".join(lines[:20])
+    dm = re.search(r"(?:Last\s+(?:Updated|Verified)|last_updated)\s*:\*?\*?\s*`?(\d{4}-\d{2}-\d{2})`?", hdr, re.I)
+    tm = re.search(r"TTL\s*:\*?\*?\s*`?(\d+)\s*d`?", hdr, re.I)
+    if dm:
+        hd = dt.date.fromisoformat(dm.group(1))
+        if tm and (today - hd).days > int(tm.group(1)):
+            errs.append(f"[STALE_CANDIDATE] {rel_str}: TTL {tm.group(1)}d expired")
+
+ctx = root / "CONTEXT.md"
+if ctx.exists():
+    for ln, line in enumerate(re.sub(r"````.*?````|```.*?```", "", ctx.read_text(encoding="utf-8"), flags=re.DOTALL).splitlines(), 1):
+        for tm in re.finditer(r"`([^`]+)`", line):
+            tok = tm.group(1).strip()
+            if "/" in tok and not tok.startswith(SKIP_PFX):
+                if any(c in tok for c in "*<>{}? |="):
+                    continue
+                if not tok.endswith("/") and "." not in tok.split("/")[-1] and not (root / tok.split("/", 1)[0]).is_dir():
+                    continue
+                if not (root / tok.rstrip("/")).exists():
+                    errs.append(f"[GHOST_PATH] CONTEXT.md:{ln}: `{tok}`")
+
+staged = [l.strip() for l in subprocess.check_output(["git", "-C", str(root), "diff", "--cached", "--name-only"], text=True).splitlines() if l.strip()]
+sc = [f for f in staged if f.startswith(CODE_DIRS)]
+sd = [f for f in staged if f.startswith(DOC_DIRS)]
+if sc and not sd:
+    warns.append(f"[STALE_CANDIDATE] Staged code ({', '.join(sc[:3])}) with 0 staged docs.")
+
+for w in warns: print(f"WARN  {w}")
+for e in errs: print(f"FAIL  {e}")
+print(f"[docscout] Checked {len(hubs)} hubs | {len(errs)} error(s) | {len(warns)} warning(s)")
+sys.exit(1 if errs else 0)
+EOF
+fi
+
 exit 0

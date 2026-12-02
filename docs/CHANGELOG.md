@@ -213,7 +213,7 @@ Delivered **Diagram Engine V2 Standardization Tracks 1 & 2** (Milestone 38 / Tie
   - Registered `bench diagram v2 consolidate` CLI command with `--workspace`, `--no-rename`, `--no-archive`, and `--dry-run` options.
 - **Canonical Architecture Specifications & Handover Reference:**
   - Backlog specs updated: [`docs/backlog/deck_header_contract_and_linter.md`](backlog/deck_header_contract_and_linter.md) and [`docs/backlog/default_container_label_policy.md`](backlog/default_container_label_policy.md).
-  - **Reference Handover:** [`docs/handovers/2026-10-16_diagram_v2_standardization_tracks_1_and_2.md`](handovers/2026-10-16_diagram_v2_standardization_tracks_1_and_2.md)
+  - **Reference Handover:** [`docs/handovers/handover_archive/2026-10-16_diagram_v2_standardization_tracks_1_and_2.md`](handovers/handover_archive/2026-10-16_diagram_v2_standardization_tracks_1_and_2.md)
 
 ---
 
@@ -274,7 +274,7 @@ Delivered the **Bidirectional PPTX Decompiler & YAML Reconciliation Engine** (To
   - Automatically triggers 4-way re-compilation upon detecting diffs.
 - **Canonical Architecture Specification & Reference Handover:**
   - Published [`docs/specs/pptx_decompiler_and_yaml_reconciliation_engine.md`](specs/pptx_decompiler_and_yaml_reconciliation_engine.md) and updated `docs/CLI.md` and `docs/INDEX.md`.
-  - **Reference Handover:** [`docs/handovers/2026-10-16_bidirectional_pptx_decompiler_and_reconciliation.md`](handovers/2026-10-16_bidirectional_pptx_decompiler_and_reconciliation.md)
+  - **Reference Handover:** [`docs/handovers/handover_archive/2026-10-16_bidirectional_pptx_decompiler_and_reconciliation.md`](handovers/handover_archive/2026-10-16_bidirectional_pptx_decompiler_and_reconciliation.md)
 
 ---
 
@@ -349,7 +349,7 @@ Delivered an automated, two-tier verification harness within Diagram Engine V2 (
   - Registered `bench diagram v2 compile`, `validate`, and `sample` subcommands under `bench diagram v2`.
 - **Declarative Reference Manifests & Verification:**
   - Validated canonical multi-track specification in [`src/ppt_engine/diagram_v2/samples/interwoven_migration.yaml`](../src/ppt_engine/diagram_v2/samples/interwoven_migration.yaml), achieving 100.0/100 score with zero collisions and zero warnings.
-- **Reference Handover:** [`docs/handovers/2026-10-14_tier1_collision_linting_and_tier2_adversarial_visual_qa.md`](handovers/2026-10-14_tier1_collision_linting_and_tier2_adversarial_visual_qa.md)
+- **Reference Handover:** [`docs/handovers/handover_archive/2026-10-14_tier1_collision_linting_and_tier2_adversarial_visual_qa.md`](handovers/handover_archive/2026-10-14_tier1_collision_linting_and_tier2_adversarial_visual_qa.md)
 
 ---
 

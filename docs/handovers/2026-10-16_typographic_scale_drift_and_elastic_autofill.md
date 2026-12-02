@@ -8,7 +8,7 @@
 **Engine / Agent Status:** Agent Reviewed & Validated (Static QA Passed)  
 **User Review Status:** PENDING USER DESKTOP REVIEW / Awaiting User Verification  
 **Operating Directives:** [`AGENTS.md`](../../AGENTS.md) (Strict ZERO INTERMEDIATE UNIT TESTING)  
-**Previous Handover:** [`2026-10-16_diagram_v2_standardization_tracks_1_and_2.md`](2026-10-16_diagram_v2_standardization_tracks_1_and_2.md)  
+**Previous Handover:** [`2026-10-16_diagram_v2_standardization_tracks_1_and_2.md`](handover_archive/2026-10-16_diagram_v2_standardization_tracks_1_and_2.md)  
 **Architecture Backlog References:** [`docs/backlog/typographic_scale_consistency_checker.md`](../backlog/typographic_scale_consistency_checker.md) | [`docs/backlog/elastic_typography_autofill.md`](../backlog/elastic_typography_autofill.md)  
 
 ---
