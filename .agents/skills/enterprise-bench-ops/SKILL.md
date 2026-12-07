@@ -1,13 +1,14 @@
 ---
 name: enterprise-bench-ops
 description: >-
-  Operational runbook for generating, stamping, and assembling enterprise consulting deliverables, decks, contracts, and spreadsheets using the unified CLI (`uv run bench ...`). Use when tasked with producing client artifacts, running CLI generator commands, validating stage-gate compliance, or filling document payloads.
+  Operational CLI runbook for generating, stamping, and assembling enterprise consulting deliverables, decks, contracts, and spreadsheets using the unified CLI (`uv run bench ...`). Use when tasked with producing client artifacts, running CLI generator commands, validating stage-gate compliance, or filling document payloads; when authoring or revising slide copy, narrative framing, or deck layouts, pair with an active presentation/slidecraft skill if available.
 ---
 
 # Enterprise Workbench: Operational Runbook (`enterprise-bench-ops`)
 
 > **Target Agent Role:** Deliverable Producer / Engagement PMO / Solutions Consultant  
 > **Mission:** Assemble, stamp, and validate professional client deliverables using existing benchmark templates and CLI automation tools without modifying the underlying engine codebase.
+> **Slidecraft Pairing (Soft Suggestion):** This runbook owns CLI assembly, stage-gates, and round-trip YAML sync. When authoring or revising slide copy, narrative structure, or layout density, pair with an active presentation/slidecraft skill (e.g., `presentation-maker`, if available) rather than relying on CLI mechanics alone.
 
 ---
 
