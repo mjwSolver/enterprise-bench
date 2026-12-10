@@ -967,6 +967,7 @@ def build_agenda_slide(
 
         ntf = num_box.text_frame
         ntf.word_wrap = False
+        ntf.vertical_anchor = MSO_ANCHOR.MIDDLE
         ntf.margin_left = ntf.margin_right = ntf.margin_top = ntf.margin_bottom = 0
         np = ntf.paragraphs[0]
         np.text = str(item.num)
@@ -983,6 +984,7 @@ def build_agenda_slide(
         tb = slide.shapes.add_textbox(tb_left, card_y + Inches(0.04), tb_w, card_h - Inches(0.08))
         tf = tb.text_frame
         tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
 
         tp = tf.paragraphs[0]
