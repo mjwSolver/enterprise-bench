@@ -502,7 +502,7 @@ class AdversarialVisualQASubagent:
 ## 1. Operating Stance & Adversarial Directive
 Assume that this diagram plate contains subtle visual defects and spacing anomalies that slipped past preliminary filters. Your job is NOT to approve superficially, but to ruthlessly interrogate the plate against the **Milestone 33 Post-Mortem Standards**:
 
-1. **Database Cylinder Compression Standard ($w \le 170\\text{{px}}$ / $1.88''$):**
+1. **Database Cylinder Compression Standard ($w \\le 170\\text{{px}}$ / $1.88''$):**
    - Check if any database cylinder (e.g. legacy HDFS, monolithic cluster DB, Databricks Delta) balloons to $260\\text{{px}}$ or overwhelms adjacent columns.
    - Cylinder shapes must exhibit balanced optical proportions with clear 3D top rim geometry and centered side-slot logos.
 

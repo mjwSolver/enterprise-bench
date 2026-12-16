@@ -129,6 +129,9 @@ uv run bench ppt visual-qa [--file <deck.pptx>] [--capture-live] [--output-dir <
 
 # Render a small-scale headless storyboard PNG (<=8 panels) for focused before/after visual review
 uv run bench ppt storyboard <deck.pptx> [--before <baseline.pptx>] [--slides 1,2] [--labels "Before,After"] [--output <out.png>]
+
+# Audit PPTX reading order, alt text, WCAG 2.1 + APCA contrast, and Machado color-blindness preview
+uv run bench ppt a11y <deck.pptx> [--strict] [--json] [--cvd-preview <out.png> --slide 1] [--auto-alt-text --output <fixed.pptx>]
 ```
 
 ---
@@ -159,6 +162,9 @@ uv run bench doc lint --file <path.docx>
 
 # List available document and governance templates across project phases
 uv run bench doc list-templates [--phase <phase>] [--query <substring>]
+
+# Generate a native Word Track Changes redline (.docx with <w:ins>/<w:del>) comparing two versions
+uv run bench doc redline <old.docx> <new.docx> [--output <redline.docx>] [--author "Reviewer"]
 ```
 
 ---
@@ -180,6 +186,9 @@ uv run bench xlsx append-issue --title <title> --desc <desc> --category Technica
 
 # Safely append a bug or QA failure into the project Defect Tracker spreadsheet
 uv run bench xlsx append-defect --summary <title> --desc <desc> --module <mod> --pic <name>
+
+# Headlessly recalculate an Excel workbook and sweep for #REF!/#DIV/0!/#VALUE!/#NAME? and hardcoded overrides
+uv run bench xlsx audit <workbook.xlsx> [--no-recalc] [--strict] [--json]
 
 # Append an executive or operational stakeholder into the Stakeholders Register
 uv run bench xlsx append-stakeholder --name <name> --email <email> --role <role> --company <org>
@@ -294,6 +303,12 @@ uv run bench asset import-library <lib.xml> --pack <vendor_pack>
 ```bash
 # Scan generated deliverables (.docx, .pptx, .xlsx) for forbidden legacy entities
 uv run bench pii audit [--path <dir|file>] [--strict]
+
+# Deep OOXML forensic scan (docProps, embedded .xlsx workbooks, hidden sheets, pivot caches, EXIF, .rels paths)
+uv run bench pii forensic <file|dir> [--pattern <term>] [--strict] [--json]
+
+# Atomically scrub hidden forensic metadata (docProps, image EXIF/PNG text, nested embeddings, optional comments)
+uv run bench pii scrub <file.pptx|.docx|.xlsx> [--output <clean_file>] [--strip-comments]
 ```
 
 ---

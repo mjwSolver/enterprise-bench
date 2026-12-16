@@ -922,5 +922,66 @@ def storyboard_cli(
     rprint(f"  • Panels: {res.slide_count} | Size: {res.width_px}x{res.height_px}px")
 
 
+@ppt_app.command("a11y")
+def a11y_audit_cli(
+    pptx_path: str = typer.Argument(..., help="Path to target .pptx presentation"),
+    strict: bool = typer.Option(False, "--strict", help="Exit with code 1 if any CRITICAL accessibility findings exist"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON audit report"),
+    cvd_preview: Optional[str] = typer.Option(None, "--cvd-preview", help="Optional PNG path to render a 2x2 Machado color-blindness preview for --slide"),
+    slide: int = typer.Option(1, "--slide", "-s", min=1, help="1-based slide index for --cvd-preview"),
+    auto_alt_text: bool = typer.Option(False, "--auto-alt-text", help="Populate missing cNvPr/@descr alt text safely"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output .pptx path when using --auto-alt-text"),
+) -> None:
+    """Audit PPTX reading order, alt text, WCAG 2.1 + APCA contrast, and optional Machado color-blindness preview."""
+    import json
+    from src.ppt_engine.accessibility_qa import (
+        audit_pptx_accessibility,
+        enrich_missing_alt_text,
+        render_cvd_preview,
+    )
+
+    p = Path(pptx_path)
+    if not p.exists():
+        rprint(f"[bold red]Error:[/bold red] Presentation not found: {pptx_path}")
+        raise typer.Exit(code=1)
+
+    if auto_alt_text:
+        target_out = Path(output) if output else p.with_name(f"{p.stem}_a11y.pptx")
+        count = enrich_missing_alt_text(p, target_out)
+        rprint(f"[green]✓ Enriched {count} missing alt-text attribute(s) ->[/green] {target_out}")
+        p = target_out
+
+    report = audit_pptx_accessibility(p)
+
+    if cvd_preview:
+        cvd_out = render_cvd_preview(p, cvd_preview, slide_index=slide)
+        rprint(f"[green]✓ Machado CVD 2x2 preview saved:[/green] {cvd_out}")
+
+    if as_json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        status = "[bold green]PASSED[/bold green]" if report.passed else "[bold red]FAILED[/bold red]"
+        rprint(
+            f"\n[bold cyan]PPTX Accessibility Audit ({p.name}):[/bold cyan] {status} "
+            f"| Slides: {report.slide_count} | Shapes: {report.shapes_audited} "
+            f"| Contrast Pairs: {report.contrast_pairs_checked} "
+            f"| Critical: {report.critical_count} | Warnings: {report.warning_count}"
+        )
+        if report.findings:
+            tbl = Table(title="Accessibility Findings")
+            tbl.add_column("Slide", style="cyan", width=6)
+            tbl.add_column("Severity", style="magenta", width=10)
+            tbl.add_column("Code", style="yellow")
+            tbl.add_column("Details", style="white")
+            for f in report.findings[:40]:
+                sev_style = "bold red" if f.severity == "CRITICAL" else ("yellow" if f.severity == "WARNING" else "dim")
+                tbl.add_row(str(f.slide_index), f"[{sev_style}]{f.severity}[/{sev_style}]", f.code, f.message)
+            console.print(tbl)
+
+    if strict and not report.passed:
+        raise typer.Exit(code=1)
+
+
+
 
 

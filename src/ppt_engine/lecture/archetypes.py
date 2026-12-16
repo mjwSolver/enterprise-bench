@@ -628,24 +628,40 @@ def render_table_and_formula(
     add_rich_textbox(slide, cx + 0.28, slot.y + 0.24, card_w - 0.56, 0.32, str(spec.get("formula_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="formula_eyebrow")
     add_rich_textbox(slide, cx + 0.28, slot.y + 0.64, card_w - 0.56, 0.36, str(spec.get("formula_intro") or ""), theme.ppt_font_family, 12.5, theme.get_rgb("primary"), bold=True, rich=False, name="formula_intro")
 
-    # Monospace formula box (solves #9 proportional-font distortion on Excel formulas)
-    add_rect(slide, cx + 0.28, slot.y + 1.10, card_w - 0.56, 0.64, fill_color=theme.get_rgb("primary"), name="formula_pill_bg")
-    add_rich_textbox(
-        slide,
-        cx + 0.34,
-        slot.y + 1.18,
-        card_w - 0.68,
-        0.48,
-        str(spec.get("formula") or ""),
-        theme.ppt_font_family_mono,
-        13.0,
-        RGBColor(0xFF, 0xFF, 0xFF),
-        bold=True,
-        align=PP_ALIGN.CENTER,
-        valign=MSO_ANCHOR.MIDDLE,
-        rich=False,
-        name="formula_pill_text",
-    )
+    # Monospace formula box (or native editable OMML math when `formula_latex` / `latex` is supplied)
+    add_rect(slide, cx + 0.28, slot.y + 1.10, card_w - 0.56, 0.72, fill_color=theme.get_rgb("primary"), name="formula_pill_bg")
+    latex_expr = str(spec.get("formula_latex") or spec.get("latex") or "").strip()
+    if latex_expr:
+        from .omml_math import add_omml_math_textbox
+
+        add_omml_math_textbox(
+            slide,
+            cx + 0.34,
+            slot.y + 1.14,
+            card_w - 0.68,
+            0.64,
+            latex_expr,
+            font_pt=16.0,
+            color=RGBColor(0xFF, 0xFF, 0xFF),
+            name="formula_pill_omml",
+        )
+    else:
+        add_rich_textbox(
+            slide,
+            cx + 0.34,
+            slot.y + 1.18,
+            card_w - 0.68,
+            0.52,
+            str(spec.get("formula") or ""),
+            theme.ppt_font_family_mono,
+            13.0,
+            RGBColor(0xFF, 0xFF, 0xFF),
+            bold=True,
+            align=PP_ALIGN.CENTER,
+            valign=MSO_ANCHOR.MIDDLE,
+            rich=False,
+            name="formula_pill_text",
+        )
     add_rich_bullets(
         slide,
         cx + 0.28,
@@ -779,7 +795,23 @@ def render_formula_and_cards(
     f_y = slot.y + 0.08
     f_h = 1.05
     add_rect(slide, slot.x, f_y, slot.w, f_h, fill_color=theme.get_rgb("primary"), name="formula_strip_bg")
-    add_rich_textbox(slide, slot.x, f_y, slot.w, f_h, str(spec.get("formula") or ""), theme.ppt_font_family_header, 28.0, RGBColor(0xFF, 0xFF, 0xFF), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name="formula_strip_text")
+    latex_expr = str(spec.get("formula_latex") or spec.get("latex") or "").strip()
+    if latex_expr:
+        from .omml_math import add_omml_math_textbox
+
+        add_omml_math_textbox(
+            slide,
+            slot.x + 0.15,
+            f_y + 0.05,
+            slot.w - 0.30,
+            f_h - 0.10,
+            latex_expr,
+            font_pt=26.0,
+            color=RGBColor(0xFF, 0xFF, 0xFF),
+            name="formula_strip_omml",
+        )
+    else:
+        add_rich_textbox(slide, slot.x, f_y, slot.w, f_h, str(spec.get("formula") or ""), theme.ppt_font_family_header, 28.0, RGBColor(0xFF, 0xFF, 0xFF), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name="formula_strip_text")
 
     cards = list(spec.get("cards") or [])
     gap = 0.38

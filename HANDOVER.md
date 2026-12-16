@@ -10,15 +10,15 @@
 
 ## 1. Active Platform Status & Recent Milestones
 
-Progress: `[██████████] 100%` (Stability hardening `7b7e2de` on `main`; Diagram V3 + V2 native glued connectors + `bench ppt storyboard` staged on `exp/diagram-v3-sandbox`)
-- **Latest Work (`exp/diagram-v3-sandbox`, ready to merge into `main`):**
-  - **Diagram Engine V3 (`src/ppt_engine/diagram_v3/`, `bench diagram v3`):** ELK-inspired orthogonal trunk merging & obstacle bypass, disciplined 60-30-10 / C4 / Okabe-Ito `--colorblind-safe` color grammars + 3 executive themes (`mckinsey_navy`, `bcg_forest`, `okabe_cud`), footer-safe collision-aware legends, full-bleed Black-out Spotlight (`focus_style: scrim`) vs. Grey-out (`dim`), opt-in OOXML Morph (`default_transition: none`), and Draft-2020-12 JSON Schema export.
-  - **V2 Native Editable Connectors Backport (`src/ppt_engine/diagram_v2/connector_builder.py`):** Replaced frozen freeform arrows in `diagram_v2` with 100% native `<p:cxnSp>` connectors featuring Office-verified shape-aware magnetic glue (`rect` & `CAN` cylinders) and draggable `adj1` bend handles; fixed cylinder-lid, kicker-pill, dark-canvas, and container-font hardcodes.
-  - **Scoped Visual Storyboard CLI (`src/ppt_engine/storyboard.py`, `bench ppt storyboard`):** Small-scale ($\le 8$ panels) headless before/after PNG contact sheets for rapid visual review without popping PowerPoint.
-- **Prior Landed Work (`main`):**
-  - **29-File Stability Hardening (`7b7e2de`):** Cross-engine edge-case resilience, ZIP/save integrity, and audit fixes (`123 passed`).
-  - **Lecture Bench v1.0.0 (`99e4a3f`):** Decoupled classroom slide engine (`src/ppt_engine/lecture/`), `uv run bench lecture` CLI (`compile`, `validate`, `ingest-pptx`, `export-zip`), `blue_lecture.yaml` theme, and `lecture_editorial.md` contract.
-  - **`diagram_v2` `corner_radius` (`d0ee45c`) & Tier 34 Foundations (`6fc0b87`, `1b313de`, `8b64d1f`):** Per-node `corner_radius`, atomic desktop hot-reload (`--target --slide --pop`), 2D constraint auto-layout, Mermaid ingest, remote OCC/CAS lock guard, and WCAG AA QA.
+Progress: `[██████████] 100%` (Diagram V3 `0286b6f` pushed on `main`; Pillars C, D, E, and F implemented & headlessly verified)
+- **Latest Work (Local `main`, ready for pre-push `pytest` & commit/push):**
+  - **Pillar C — PPTX Accessibility & Visual QA (`src/ppt_engine/accessibility_qa.py`, `bench ppt a11y`):** Reading-order (`spTree` vs. visual bands), alt-text (`cNvPr/@descr`) audit + `--auto-alt-text`, dual WCAG 2.1 + APCA SAPC-4G contrast checks, and 2×2 Machado (2009) CVD simulator (`--cvd-preview`); cleared all Pillow 14 `.getdata()` and escape warnings.
+  - **Pillar D — Lecture Bench Native OMML Math (`src/ppt_engine/lecture/omml_math.py`):** Zero-dependency LaTeX → `<m:oMath>` builder (`\frac`, `\sum`, `\sqrt`, `^`/`_`, Greek, accents, `\left...\right`) wired into `formula_and_cards` and `table_and_formula` via `formula_latex:`.
+  - **Pillar E — XLSX Formula Audit & Word Redlines (`src/xlsx_engine/formula_auditor.py`, `src/docx_engine/redline_generator.py`):** `bench xlsx audit` (headless LibreOffice recalc + `#REF!`/`#DIV/0!`/`#VALUE!`/`#NAME?` + hardcoded-override sweep) and `bench doc redline` (native Word `<w:ins>`/`<w:del>` Track Changes + `<w:trackRevisions/>`).
+  - **Pillar F — Deep OOXML Forensic PII Scrubber (`src/core/pii/ooxml_forensics.py`, `bench pii forensic` / `scrub`):** Recursive ZIP scanner & atomic CRC-32-verified scrubber for `docProps/{core,app,custom}.xml`, nested `*/embeddings/*.xlsx`, hidden/veryHidden sheets, pivot caches, image EXIF/PNG text, comments/revisions, and `.rels` local paths.
+- **Recent Landed Milestones (`main`):**
+  - **Diagram Engine V3 + V2 Native Connectors + Storyboard (`0286b6f`):** ELK-style edge routing, 60-30-10 / C4 / Okabe-Ito `--colorblind-safe`, footer-safe legends, full-bleed `scrim` spotlight, V2 `<p:cxnSp>` magnetic glue backport, and scoped `bench ppt storyboard` (`131 passed`).
+  - **29-File Stability Hardening (`7b7e2de`) & Lecture Bench v1.0.0 (`99e4a3f`):** Cross-engine edge-case resilience, classroom engine (`bench lecture`), and Tier 34 foundations (`d0ee45c`, `6fc0b87`).
 
 ---
 
@@ -47,6 +47,5 @@ Progress: `[██████████] 100%` (Stability hardening `7b7e2de`
 
 ## 4. Immediate Next Backlog
 
-1. **Pillar C — PPTX Accessibility & Visual QA:** Reading-order + alt-text (`cNvPr/@descr`) linter, APCA contrast + Machado CVD simulator, and clearing Pillow 14 `getdata()` deprecation warnings in `visual_verifier.py`.
-2. **Pillar F — Deep OOXML Forensic PII Scrubber:** Scan & strip hidden leaks inside Office zips (`ppt/embeddings/*.xlsx`, hidden sheets/pivot caches, image EXIF, `docProps/custom.xml`).
-3. **Downstream Mirror (`AIML-DAI`):** Push sanitized mirror when ready per [`docs/backlog/pii_clearing_backlog.md`](docs/backlog/pii_clearing_backlog.md).
+1. **Lecture Bench Editorial & Visual De-AI Redesign (Dedicated Fresh Chat):** Elevate Lecture Bench typography rhythm, asymmetrical layouts, and restrained editorial styling using `bench ppt storyboard` before/after previews.
+2. **Downstream Mirror (`AIML-DAI`):** Push sanitized mirror when ready per [`docs/backlog/pii_clearing_backlog.md`](docs/backlog/pii_clearing_backlog.md).

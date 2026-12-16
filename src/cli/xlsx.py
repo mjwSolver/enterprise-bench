@@ -375,3 +375,46 @@ def update_closeout_cli(
     except Exception as e:
         rprint(f"[red]Error updating closeout checklist:[/red] {e}")
         raise typer.Exit(code=1)
+
+
+@xlsx_app.command("audit")
+def audit_xlsx_cli(
+    file: str = typer.Argument(..., help="Path to target .xlsx workbook"),
+    no_recalc: bool = typer.Option(False, "--no-recalc", help="Skip LibreOffice headless recalculation and audit cached values only"),
+    strict: bool = typer.Option(False, "--strict", help="Exit with code 1 if any CRITICAL formula errors exist"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON report"),
+) -> None:
+    """Headlessly recalculate an Excel workbook and sweep for #REF!/#DIV/0!/#VALUE!/#NAME? errors and hardcoded overrides."""
+    from rich.table import Table
+    from src.cli.utils import console
+    from src.xlsx_engine.formula_auditor import audit_xlsx_formulas
+
+    try:
+        report = audit_xlsx_formulas(file, recalculate=not no_recalc)
+    except Exception as ex:
+        rprint(f"[bold red]XLSX Audit failed:[/bold red] {ex}")
+        raise typer.Exit(code=1)
+
+    if as_json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        status = "[bold green]PASSED[/bold green]" if report.passed else "[bold red]FAILED[/bold red]"
+        recalc_tag = "LibreOffice recalc" if report.recalculated_via_libreoffice else "cached values"
+        rprint(
+            f"\n[bold cyan]XLSX Formula Audit ({report.xlsx_path.name}):[/bold cyan] {status} ({recalc_tag}) "
+            f"| Sheets: {report.sheets_scanned} | Formulas: {report.formula_cells_scanned} "
+            f"| Critical: {report.critical_count} | Warnings: {report.warning_count}"
+        )
+        if report.findings:
+            tbl = Table(title="Formula Audit Findings")
+            tbl.add_column("Cell", style="cyan")
+            tbl.add_column("Severity", style="magenta", width=9)
+            tbl.add_column("Code", style="yellow")
+            tbl.add_column("Details", style="white")
+            for f in report.findings[:50]:
+                sev_s = "bold red" if f.severity == "CRITICAL" else "yellow"
+                tbl.add_row(f"{f.sheet}!{f.cell}", f"[{sev_s}]{f.severity}[/{sev_s}]", f.code, f.message)
+            console.print(tbl)
+
+    if strict and not report.passed:
+        raise typer.Exit(code=1)

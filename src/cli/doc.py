@@ -271,3 +271,27 @@ def view_doc(
     else:
         print(info.to_markdown(full=full))
 
+
+@doc_app.command("redline")
+def redline_doc_cli(
+    old_file: str = typer.Argument(..., help="Path to original (baseline) .docx document"),
+    new_file: str = typer.Argument(..., help="Path to revised .docx document"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output redlined .docx path (default: <new_stem>_redline.docx)"),
+    author: str = typer.Option("Enterprise Workbench", "--author", "-a", help="Author name recorded on Track Changes revisions"),
+) -> None:
+    """Generate a native Word Track Changes redline (.docx with <w:ins>/<w:del>) comparing two document versions."""
+    from src.docx_engine.redline_generator import generate_docx_redline
+
+    try:
+        res = generate_docx_redline(old_file, new_file, output_path=output, author=author)
+    except Exception as ex:
+        rprint(f"[bold red]Redline generation failed:[/bold red] {ex}")
+        raise typer.Exit(code=1)
+
+    rprint(f"[bold green]✓ Native Word redline generated:[/bold green] {res.output_path}")
+    rprint(
+        f"  • Paragraphs: {res.paragraphs_unchanged} unchanged | {res.paragraphs_modified} modified "
+        f"| +{res.paragraphs_inserted} inserted | -{res.paragraphs_deleted} deleted"
+    )
+    rprint(f"  • Track Changes XML: +{res.insertions_count} <w:ins> | -{res.deletions_count} <w:del>")
+
