@@ -18,6 +18,7 @@ from rich.table import Table
 
 from src.cli.utils import console, open_desktop_review
 from src.cli.diagram_v2 import diagram_v2_app
+from src.cli.diagram_v3 import diagram_v3_app
 
 diagram_app = typer.Typer(
     name="diagram",
@@ -26,6 +27,7 @@ diagram_app = typer.Typer(
 )
 
 diagram_app.add_typer(diagram_v2_app, name="v2")
+diagram_app.add_typer(diagram_v3_app, name="v3")
 
 
 @diagram_app.command("list")

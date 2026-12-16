@@ -10,11 +10,15 @@
 
 ## 1. Active Platform Status & Recent Milestones
 
-Progress: `[██████████] 100%` (Tier 34, `diagram_v2` `corner_radius`, and Lecture Bench v1.0.0 committed on `main`)
-- **Latest Landed Work (`main`):**
+Progress: `[██████████] 100%` (Stability hardening `7b7e2de` on `main`; Diagram V3 + V2 native glued connectors + `bench ppt storyboard` staged on `exp/diagram-v3-sandbox`)
+- **Latest Work (`exp/diagram-v3-sandbox`, ready to merge into `main`):**
+  - **Diagram Engine V3 (`src/ppt_engine/diagram_v3/`, `bench diagram v3`):** ELK-inspired orthogonal trunk merging & obstacle bypass, disciplined 60-30-10 / C4 / Okabe-Ito `--colorblind-safe` color grammars + 3 executive themes (`mckinsey_navy`, `bcg_forest`, `okabe_cud`), footer-safe collision-aware legends, full-bleed Black-out Spotlight (`focus_style: scrim`) vs. Grey-out (`dim`), opt-in OOXML Morph (`default_transition: none`), and Draft-2020-12 JSON Schema export.
+  - **V2 Native Editable Connectors Backport (`src/ppt_engine/diagram_v2/connector_builder.py`):** Replaced frozen freeform arrows in `diagram_v2` with 100% native `<p:cxnSp>` connectors featuring Office-verified shape-aware magnetic glue (`rect` & `CAN` cylinders) and draggable `adj1` bend handles; fixed cylinder-lid, kicker-pill, dark-canvas, and container-font hardcodes.
+  - **Scoped Visual Storyboard CLI (`src/ppt_engine/storyboard.py`, `bench ppt storyboard`):** Small-scale ($\le 8$ panels) headless before/after PNG contact sheets for rapid visual review without popping PowerPoint.
+- **Prior Landed Work (`main`):**
+  - **29-File Stability Hardening (`7b7e2de`):** Cross-engine edge-case resilience, ZIP/save integrity, and audit fixes (`123 passed`).
   - **Lecture Bench v1.0.0 (`99e4a3f`):** Decoupled classroom slide engine (`src/ppt_engine/lecture/`), `uv run bench lecture` CLI (`compile`, `validate`, `ingest-pptx`, `export-zip`), `blue_lecture.yaml` theme, and `lecture_editorial.md` contract.
-  - **`diagram_v2` `corner_radius` (`d0ee45c`):** Optional per-node `corner_radius` parity across PPTX, SVG, and Draw.io compilers.
-  - **Tier 34 & Prior Foundations (`6fc0b87`, `1b313de`, `8b64d1f`):** Atomic desktop hot-reload (`--target --slide --pop`), 2D constraint auto-layout (`bench diagram v2 layout`), Mermaid-to-YAML ingest (`bench diagram v2 ingest`), remote OCC/CAS & sidecar lock guard (`bench stage`), WCAG AA + multi-res visual QA, and macOS PowerPoint AppleScript dismissal.
+  - **`diagram_v2` `corner_radius` (`d0ee45c`) & Tier 34 Foundations (`6fc0b87`, `1b313de`, `8b64d1f`):** Per-node `corner_radius`, atomic desktop hot-reload (`--target --slide --pop`), 2D constraint auto-layout, Mermaid ingest, remote OCC/CAS lock guard, and WCAG AA QA.
 
 ---
 
@@ -43,5 +47,6 @@ Progress: `[██████████] 100%` (Tier 34, `diagram_v2` `corner
 
 ## 4. Immediate Next Backlog
 
-1. **Lecture Bench Validation & Export:** Export standalone portable bundle via `uv run bench lecture export-zip` when distributing outside `enterprise-bench`.
-2. **Downstream Mirror (`AIML-DAI`):** Push sanitized mirror when ready per [`docs/backlog/pii_clearing_backlog.md`](docs/backlog/pii_clearing_backlog.md).
+1. **Pillar C — PPTX Accessibility & Visual QA:** Reading-order + alt-text (`cNvPr/@descr`) linter, APCA contrast + Machado CVD simulator, and clearing Pillow 14 `getdata()` deprecation warnings in `visual_verifier.py`.
+2. **Pillar F — Deep OOXML Forensic PII Scrubber:** Scan & strip hidden leaks inside Office zips (`ppt/embeddings/*.xlsx`, hidden sheets/pivot caches, image EXIF, `docProps/custom.xml`).
+3. **Downstream Mirror (`AIML-DAI`):** Push sanitized mirror when ready per [`docs/backlog/pii_clearing_backlog.md`](docs/backlog/pii_clearing_backlog.md).

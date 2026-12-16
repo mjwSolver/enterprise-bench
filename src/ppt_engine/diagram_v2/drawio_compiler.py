@@ -253,9 +253,13 @@ class DrawIOCompiler:
         elif n.icon_emoji:
             content_parts.append(f'&lt;div style=&quot;font-size:22px; margin-bottom:4px;&quot;&gt;{_escape_attr(n.icon_emoji)}&lt;/div&gt;')
 
-        # 2. Kicker Pill Badge
+        # 2. Kicker Pill Badge (role-aware / stroke-tinted)
         if n.kicker:
-            kicker_bg = "#EDE9FE" if n.stroke_hex in ("#8B5CF6", "#7C3AED") else "#FEF3C7"
+            from src.ppt_engine.diagram_v2.models import DIAGNOSTIC_ROLE_PALETTES
+            from src.ppt_engine.diagram_v2.svg_compiler import SVGCompiler
+
+            role_pal = DIAGNOSTIC_ROLE_PALETTES.get((n.role or "").lower())
+            kicker_bg = role_pal["kicker_bg"] if role_pal else SVGCompiler._cylinder_cap_hex("#FFFFFF", n.stroke_hex)
             content_parts.append(
                 f'&lt;div style=&quot;font-size:9.5px; font-weight:800; color:{_escape_attr(n.stroke_hex)}; text-transform:uppercase; letter-spacing:0.5px; background:{kicker_bg}; display:inline-block; padding:2px 8px; border-radius:4px; margin-bottom:4px;&quot;&gt;{_escape_multiline_html(n.kicker)}&lt;/div&gt;'
             )

@@ -18,10 +18,12 @@ from src.ppt_engine.diagram_v2.models import (
     DiagramSpec,
     ContainerSpec,
     DeckHeaderContract,
+    DIAGNOSTIC_ROLE_PALETTES,
     NodeSpec,
     FlowSpec,
     BadgeSpec,
     BulletListSpec,
+    _is_dark_hex,
     resolve_node_fonts,
 )
 from src.ppt_engine.diagram_v2.geometry import GeometryNormalizer, Box, Point
@@ -49,6 +51,25 @@ class SVGCompiler:
             return "000000"
         cleaned = re.sub(r"[^a-zA-Z0-9]", "", str(hex_color)).lower()
         return cleaned or "000000"
+
+    @staticmethod
+    def _cylinder_cap_hex(fill_hex: Optional[str], stroke_hex: Optional[str]) -> str:
+        """Derives a subtle 3D cylinder top-lid tint from the node's own fill & stroke colors."""
+        def _parse_rgb(h: Optional[str], default: Tuple[int, int, int]) -> Tuple[int, int, int]:
+            raw = re.sub(r"[^0-9a-fA-F]", "", str(h or ""))
+            if len(raw) == 3:
+                raw = "".join(c * 2 for c in raw)
+            if len(raw) != 6:
+                return default
+            return int(raw[0:2], 16), int(raw[2:4], 16), int(raw[4:6], 16)
+
+        fr, fg, fb = _parse_rgb(fill_hex, (240, 249, 255))
+        sr, sg, sb = _parse_rgb(stroke_hex, (2, 132, 199))
+        # Blend 86% fill + 14% stroke for a clean, role-matched 3D top ellipse
+        r = max(0, min(255, int(round(fr * 0.86 + sr * 0.14))))
+        g = max(0, min(255, int(round(fg * 0.86 + sg * 0.14))))
+        b = max(0, min(255, int(round(fb * 0.86 + sb * 0.14))))
+        return f"#{r:02X}{g:02X}{b:02X}"
 
     def _resolve_icon_data_uri(self, icon_ref: Optional[str], target_color: Optional[str] = None) -> str:
         """Resolves an icon identifier or path to an embedded Base64 data URI."""
@@ -165,7 +186,8 @@ class SVGCompiler:
             f'  <rect width="{cw}" height="{ch}" fill="{self.spec.canvas.background}"/>',
         ]
         if self.spec.canvas.show_grid:
-            lines.append(f'  <rect width="{cw}" height="{ch}" fill="#F8FAFC" opacity="0.45"/>')
+            if not _is_dark_hex(self.spec.canvas.background):
+                lines.append(f'  <rect width="{cw}" height="{ch}" fill="#F8FAFC" opacity="0.45"/>')
             lines.append(f'  <!-- Subtle Blueprint Grid Pattern -->')
             lines.append(f'  <g stroke="{self.spec.canvas.grid_color}" stroke-width="0.75" opacity="{self.spec.canvas.grid_opacity}">')
             sp = max(10, int(self.spec.canvas.grid_spacing or 45))
@@ -203,9 +225,12 @@ class SVGCompiler:
         else:
             tx = box.x
 
+        header_is_dark_bg = _is_dark_hex(self.spec.canvas.background)
+        title_fill = "#F8FAFC" if header_is_dark_bg else "#0F172A"
+        sub_fill = "#CBD5E1" if header_is_dark_bg else "#64748B"
         lines.extend([
-            f'  <text x="{tx:.1f}" y="{box.y + 20.0:.1f}" font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#0F172A">{html.escape(h.action_title)}</text>',
-            f'  <text x="{tx:.1f}" y="{box.y + 40.0:.1f}" font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#64748B">{html.escape(h.subtitle)}</text>',
+            f'  <text x="{tx:.1f}" y="{box.y + 20.0:.1f}" font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="{title_fill}">{html.escape(h.action_title)}</text>',
+            f'  <text x="{tx:.1f}" y="{box.y + 40.0:.1f}" font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="{sub_fill}">{html.escape(h.subtitle)}</text>',
         ])
         return "\n".join(lines)
 
@@ -264,10 +289,11 @@ class SVGCompiler:
         if n.is_cylinder or n.shape in ("cylinder", "database"):
             # 3D Seamless Cylinder
             rim_h = 15.0
+            cap_fill = self._cylinder_cap_hex(n.fill_hex, n.stroke_hex)
             lines.extend([
                 '  <g filter="url(#shadow)">',
                 f'    <path d="M {box.x:.1f} {box.y + rim_h:.1f} L {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f} L {box.x2:.1f} {box.y + rim_h:.1f} Z" fill="{n.fill_hex}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
-                f'    <ellipse cx="{box.cx:.1f}" cy="{box.y + rim_h:.1f}" rx="{box.w/2.0:.1f}" ry="{rim_h:.1f}" fill="#E0F2FE" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
+                f'    <ellipse cx="{box.cx:.1f}" cy="{box.y + rim_h:.1f}" rx="{box.w/2.0:.1f}" ry="{rim_h:.1f}" fill="{cap_fill}" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
                 f'    <path d="M {box.x:.1f} {box.y2 - rim_h:.1f} A {box.w/2.0:.1f} {rim_h:.1f} 0 0 0 {box.x2:.1f} {box.y2 - rim_h:.1f}" fill="none" stroke="{n.stroke_hex}" stroke-width="{n.stroke_width}"{dash_attr}/>',
             ])
             # Side-slot or Centered Icon & Typography inside cylinder body
@@ -329,14 +355,16 @@ class SVGCompiler:
         else:
             cur_y = box.y + max(8.0, (box.h - total_content_h) / 2.0)
 
-        # Kicker Pill Badge
+        # Kicker Pill Badge (role-aware / stroke-tinted background + dynamic width)
         if has_kicker:
-            kw, kh = 90.0, 18.0
+            kh = 18.0
+            kw = max(70.0, min(max(70.0, box.w - 20.0), len(n.kicker) * 6.8 + 18.0))
             kx = box.cx - kw / 2.0
-            kicker_bg = "#EDE9FE" if n.stroke_hex in ("#8B5CF6", "#7C3AED") else ("#FEE2E2" if n.stroke_hex in ("#EF4444", "#DC2626") else "#FEF3C7")
+            role_pal = DIAGNOSTIC_ROLE_PALETTES.get((n.role or "").lower())
+            kicker_bg = role_pal["kicker_bg"] if role_pal else self._cylinder_cap_hex("#FFFFFF", n.stroke_hex)
             lines.extend([
                 f'    <g transform="translate({kx:.1f}, {cur_y:.1f})">',
-                f'      <rect width="{kw}" height="{kh}" rx="4" fill="{kicker_bg}"/>',
+                f'      <rect width="{kw:.1f}" height="{kh}" rx="4" fill="{kicker_bg}"/>',
                 f'      <text x="{kw/2.0:.1f}" y="13" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="800" fill="{n.stroke_hex}" text-anchor="middle" letter-spacing="0.5">{html.escape(n.kicker).upper()}</text>',
                 '    </g>',
             ])

@@ -1,0 +1,66 @@
+name: "okabe_cud"
+description: "Okabe-Ito Color Universal Design (Colorblind-Safe): Okabe Blue #0072B2, Bluish Green #009E73, Amber #E69F00, Vermilion #D55E00, Reddish Purple #CC79A7"
+
+palette:
+  background: "#FFFFFF"
+  surface: "#FFFFFF"
+  surface_muted: "#F8FAFC"
+  border: "#CBD5E1"
+  border_accent: "#0072B2"
+  primary: "#0F172A"
+  secondary: "#334155"
+  muted: "#64748B"
+  accent: "#0072B2"
+  accent_secondary: "#009E73"
+  accent_teal: "#56B4E9"
+  success: "#009E73"
+  warning: "#E69F00"
+  danger: "#D55E00"
+
+  # Status Badges
+  badge_blue_fill: "#EEF6FB"
+  badge_blue_text: "#004B75"
+  badge_green_fill: "#EAF7F3"
+  badge_green_text: "#00664B"
+  badge_amber_fill: "#FDF6E6"
+  badge_amber_text: "#8F6200"
+  badge_red_fill: "#FBF0EA"
+  badge_red_text: "#913E00"
+  badge_slate_fill: "#F1F5F9"
+  badge_slate_text: "#334155"
+  badge_muted_fill: "#F8FAFC"
+  badge_muted_text: "#64748B"
+
+geometry:
+  corner_radius: 0
+  enable_shadows: false
+  card_border_width_pt: 1.0
+  accent_stripe_height_in: 0.08
+
+typography:
+  font_family: "Calibri, Helvetica, Arial, sans-serif"
+  font_family_header: "Calibri, Helvetica, Arial, sans-serif"
+  thresholds:
+    tracker_pt: 11.0
+    action_title_pt: 20.0
+    subtitle_pt: 12.5
+    card_title_pt: 14.0
+    body_pt: 12.0
+    bullet_pt: 11.5
+    caption_pt: 10.5
+    metric_large_pt: 26.0
+    metric_medium_pt: 18.0
+    metric_small_pt: 14.0
+    badge_pt: 10.0
+
+diagram:
+  canvas_bg: "#FFFFFF"
+  container_fill: "#F8FAFC"
+  container_stroke: "#CBD5E1"
+  container_font: "#0F172A"
+  node_fill: "#FFFFFF"
+  node_stroke: "#0072B2"
+  node_stroke_width: "2"
+  node_font: "#0F172A"
+  edge_stroke: "#475569"
+  edge_stroke_width: "1.5"

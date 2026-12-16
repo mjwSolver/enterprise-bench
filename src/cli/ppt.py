@@ -890,4 +890,37 @@ def compare_decks_cli(
         rprint(f"  • Slide {s['slide_idx']:02d}: Words: {s['before_words']:3d} ➔ {s['after_words']:3d} ({w_delta_str}) | Canvas Vertical Coverage: {s['before_coverage']:.1f}% ➔ {s['after_coverage']:.1f}% ({cov_delta_str})")
 
 
+@ppt_app.command("storyboard")
+def storyboard_cli(
+    pptx_path: str = typer.Argument(..., help="Path to target .pptx presentation"),
+    before: Optional[str] = typer.Option(None, "--before", "-b", help="Optional baseline .pptx for side-by-side Before vs. After preview"),
+    slides: Optional[str] = typer.Option(None, "--slides", "-s", help="1-based slide slice (e.g. '1,2' or '1-4'); required for decks >8 slides"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output PNG path (default: <stem>_storyboard.png next to input)"),
+    cols: int = typer.Option(2, "--cols", "-c", min=1, max=4, help="Grid columns (ignored in --before mode, which uses 2 columns)"),
+    labels: Optional[str] = typer.Option(None, "--labels", "-l", help="Comma-separated custom panel captions (e.g. 'Before,After')"),
+    dpi: int = typer.Option(150, "--dpi", min=72, max=300, help="Headless rasterization DPI"),
+) -> None:
+    """Render a small-scale visual storyboard PNG (<=8 panels) for focused before/after review without opening PowerPoint."""
+    from src.ppt_engine.storyboard import render_pptx_storyboard
+
+    label_list = [lbl.strip() for lbl in labels.split(",")] if labels else None
+    try:
+        res = render_pptx_storyboard(
+            pptx_path,
+            output_path=output,
+            before_path=before,
+            slides=slides,
+            cols=cols,
+            labels=label_list,
+            dpi=dpi,
+        )
+    except Exception as ex:
+        rprint(f"[bold red]Storyboard failed:[/bold red] {ex}")
+        raise typer.Exit(code=1)
+
+    rprint(f"[bold green]✓ Storyboard rendered:[/bold green] {res.output_path}")
+    rprint(f"  • Panels: {res.slide_count} | Size: {res.width_px}x{res.height_px}px")
+
+
+
 

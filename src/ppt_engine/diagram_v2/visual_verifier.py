@@ -330,22 +330,27 @@ class PerceptualImageAnalyzer:
                 w, h = img_rgba.size
                 is_ink = PerceptualImageAnalyzer._is_ink_pixel
 
+                def _px(im: Image.Image):
+                    return im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()
+
                 extra_bg_rgbs: List[Tuple[int, int, int]] = []
                 grid_segment: Optional[Tuple[Tuple[int, int, int], Tuple[int, int, int]]] = None
                 if bg_rgb is not None:
-                    # SVGCompiler overlays #F8FAFC at opacity=0.45 when show_grid=True
-                    blended_bg = (
+                    # SVGCompiler overlays #F8FAFC at opacity=0.45 on light canvases when show_grid=True;
+                    # dark canvases skip the light veil so gridlines sit directly on bg_rgb.
+                    is_dark_bg = (0.299 * bg_rgb[0] + 0.587 * bg_rgb[1] + 0.114 * bg_rgb[2]) < 128.0
+                    blended_bg = bg_rgb if is_dark_bg else (
                         int(round(0.55 * bg_rgb[0] + 0.45 * 248)),
                         int(round(0.55 * bg_rgb[1] + 0.45 * 250)),
                         int(round(0.55 * bg_rgb[2] + 0.45 * 252)),
                     )
                     use_grid = show_grid
-                    if use_grid is None:
+                    if use_grid is None and not is_dark_bg:
                         sample_bg = img_rgba.resize((max(1, w // 16), max(1, h // 16)), resample=Image.Resampling.NEAREST)
                         blended_hits = 0
                         raw_hits = 0
                         total_s = 0
-                        for sr, sg, sb, sa in sample_bg.getdata():
+                        for sr, sg, sb, sa in _px(sample_bg):
                             if sa < 40:
                                 continue
                             total_s += 1
@@ -379,7 +384,7 @@ class PerceptualImageAnalyzer:
                 c_y2 = max(1, min(h, ceiling_h))
                 ceiling_crop = img_rgba.crop((c_x1, 0, c_x2, c_y2))
                 ceiling_non_bg = sum(
-                    1 for r, g, b, a in ceiling_crop.getdata()
+                    1 for r, g, b, a in _px(ceiling_crop)
                     if is_ink(r, g, b, a, bg_rgb=bg_rgb, extra_bg_rgbs=extra_bg_rgbs, grid_segment=grid_segment)
                 )
 
@@ -392,7 +397,7 @@ class PerceptualImageAnalyzer:
                 edge_pixels = 0
                 for crop in (left_crop, right_crop, bottom_crop):
                     edge_pixels += sum(
-                        1 for r, g, b, a in crop.getdata()
+                        1 for r, g, b, a in _px(crop)
                         if is_ink(r, g, b, a, bg_rgb=bg_rgb, extra_bg_rgbs=extra_bg_rgbs, grid_segment=grid_segment)
                     )
 
@@ -407,7 +412,7 @@ class PerceptualImageAnalyzer:
                         box = (c * cell_w, r * cell_h, (c + 1) * cell_w, (r + 1) * cell_h)
                         cell_crop = img_rgba.crop(box)
                         ink_count = sum(
-                            1 for pr, pg, pb, pa in cell_crop.getdata()
+                            1 for pr, pg, pb, pa in _px(cell_crop)
                             if is_ink(pr, pg, pb, pa, bg_rgb=bg_rgb, extra_bg_rgbs=extra_bg_rgbs, grid_segment=grid_segment)
                         )
                         cell_area = cell_w * cell_h
@@ -430,7 +435,7 @@ class PerceptualImageAnalyzer:
                 sampled_w = max(1, w // step)
                 sampled_h = max(1, h // step)
                 sampled_img = img_rgba.resize((sampled_w, sampled_h), resample=Image.Resampling.NEAREST)
-                for pr, pg, pb, pa in sampled_img.getdata():
+                for pr, pg, pb, pa in _px(sampled_img):
                     if pa < 50:
                         continue
                     # Red range (#DC2626 / #E11D48)

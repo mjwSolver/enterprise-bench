@@ -382,6 +382,8 @@ class PPTXCompiler:
 
         self._node_boxes: Dict[str, Box] = {}
         self._container_boxes: Dict[str, Box] = {}
+        self._shape_refs: Dict[str, Any] = {}
+        self._is_cylinder_map: Dict[str, bool] = {}
         self.font_name: str = "Arial"
         self.header_font_name: str = "Arial"
         self._primary_hex: str = "#0F172A"
@@ -902,6 +904,8 @@ class PPTXCompiler:
         self._container_boxes[c.id] = box
         shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(box.x), Inches(box.y), Inches(box.w), Inches(box.h))
         shape.name = f"container:{c.id}"
+        self._shape_refs[c.id] = shape
+        self._is_cylinder_map[c.id] = False
         shape.fill.solid()
         shape.fill.fore_color.rgb = _hex_to_rgb(c.fill_hex)
         shape.line.color.rgb = _hex_to_rgb(c.border_hex)
@@ -931,7 +935,12 @@ class PPTXCompiler:
             p.font.name = self.font_name
             p.font.size = Pt(10)
             p.font.bold = True
-            p.font.color.rgb = _hex_to_rgb(c.border_hex if c.border_hex != "#94A3B8" else "#64748B")
+            label_hex = (
+                c.font_color
+                if (c.font_color and c.font_color.upper() != "#64748B")
+                else (c.border_hex if c.border_hex != "#94A3B8" else "#64748B")
+            )
+            p.font.color.rgb = _hex_to_rgb(label_hex)
 
         # Top-Right Badge (always decoupled at box.y + 0.12)
         if c.tag_badge:
@@ -982,6 +991,8 @@ class PPTXCompiler:
             min_dim_px = max(1.0, min(box.w, box.h) * 90.0)
             card.adjustments[0] = max(0.0, min(0.5, n.corner_radius / min_dim_px))
         card.name = f"node:{n.id}"
+        self._shape_refs[n.id] = card
+        self._is_cylinder_map[n.id] = is_cylinder
         card.fill.solid()
         card.fill.fore_color.rgb = _hex_to_rgb(n.fill_hex)
         card.line.color.rgb = _hex_to_rgb(n.stroke_hex)
@@ -1190,24 +1201,49 @@ class PPTXCompiler:
         if len(pts) < 2:
             return
 
-        if len(pts) == 2:
-            (x1, y1), (x2, y2) = pts
-            line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
-        else:
-            emu_pts = [(int(Inches(px)), int(Inches(py))) for px, py in pts]
-            builder = slide.shapes.build_freeform(emu_pts[0][0], emu_pts[0][1], scale=1.0)
-            builder.add_line_segments(emu_pts[1:], close=False)
-            line = builder.convert_to_shape(Emu(0), Emu(0))
-            line.fill.background()
-            _set_round_join(line)
+        from src.ppt_engine.diagram_v2.connector_builder import (
+            _infer_port_idx,
+            emit_native_connector_route,
+        )
 
-        line.name = f"flow:{flow_id}"
-        line.line.color.rgb = _hex_to_rgb(f.stroke_hex)
-        line.line.width = Pt(f.stroke_width)
-        _apply_pptx_dash_style(line.line, f.resolved_dash_style())
-        if f.has_arrow:
-            _set_connector_arrowhead(line, arrow_type="triangle", at_tail=True)
-        _flatten(line)
+        # Resolve magnetic shape glue if endpoints align with cardinal shape ports
+        src_glue: Optional[Tuple[Any, int]] = None
+        tgt_glue: Optional[Tuple[Any, int]] = None
+        if f.source and f.source in self._shape_refs and f.source in all_boxes:
+            s_idx = _infer_port_idx(
+                all_boxes[f.source],
+                pts[0],
+                is_cylinder=self._is_cylinder_map.get(f.source, False),
+            )
+            if s_idx is not None:
+                src_glue = (self._shape_refs[f.source], s_idx)
+        if f.target and f.target in self._shape_refs and f.target in all_boxes:
+            t_idx = _infer_port_idx(
+                all_boxes[f.target],
+                pts[-1],
+                is_cylinder=self._is_cylinder_map.get(f.target, False),
+            )
+            if t_idx is not None:
+                tgt_glue = (self._shape_refs[f.target], t_idx)
+
+        def _style_cxn(cxn: Any, fl: FlowSpec, with_arrow: bool, name: str) -> None:
+            cxn.name = name
+            cxn.line.color.rgb = _hex_to_rgb(fl.stroke_hex)
+            cxn.line.width = Pt(fl.stroke_width)
+            _apply_pptx_dash_style(cxn.line, fl.resolved_dash_style())
+            if with_arrow and fl.has_arrow:
+                _set_connector_arrowhead(cxn, arrow_type="triangle", at_tail=True)
+            _flatten(cxn)
+
+        emit_native_connector_route(
+            slide,
+            pts,
+            f,
+            flow_id=flow_id,
+            style_fn=_style_cxn,
+            src_glue=src_glue,
+            tgt_glue=tgt_glue,
+        )
 
         # Label Pill
         if f.label:

@@ -20,6 +20,7 @@
 - **Base Floor & Visual Invariants:** Consulting slides/diagrams MUST follow [`presentation_base_floor.md`](docs/specs/presentation_base_floor.md), [`DIAGRAM_INSTRUCTIONS.md`](docs/specs/DIAGRAM_INSTRUCTIONS.md), and [`VISUALIZATION_CATALOG.md`](docs/specs/VISUALIZATION_CATALOG.md) (Sketch/Image structural graph gate, Single-Slide Ceiling, `>= 8.0 pt` global floor, zero emojis, flat cards, zero drop shadows).
 - **Classroom Decoupling:** For Lecture Bench decks (`src/ppt_engine/lecture/`), [`src/ppt_engine/lecture/AGENTS.md`](src/ppt_engine/lecture/AGENTS.md) (`>= 12.0 pt` projector floor) supersedes consulting defaults.
 - **Proactive Deliverable Link:** After compiling/modifying a slide or diagram, append a clickable link to the deliverable and `open <path>`.
+- **Scoped Storyboard Previews (No Abuse):** For small-scale visual iterations or before/after comparisons ($\le 8$ slides, e.g. diagram tweaks or targeted slide edits), emit a headless contact-sheet PNG (`uv run bench ppt storyboard <deck.pptx> [--before <base.pptx>] --slides <slice>` or `bench diagram v3` storyboard) so the user can review visually without opening PowerPoint. NEVER blast storyboards on full large decks ($> 8$ slides without `--slides`), trivial text-only patches, or automated lint loops.
 
 ## Docs, Subagents & Skills
 - **Hub-and-Spoke State:** [`HANDOVER.md`](HANDOVER.md) and [`FEATURE_BACKLOG.md`](FEATURE_BACKLOG.md) stay $\le 80$ lines; `CONTEXT.md` $\le 30$ lines; `docs/INDEX.md` $\le 40$ lines.

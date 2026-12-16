@@ -1,0 +1,66 @@
+name: "mckinsey_navy"
+description: "Executive Consulting Navy (60-30-10): Deep Boardroom Navy #051C2C, Electric Cobalt #2251FF focal accent, crisp white #FFFFFF canvas, cool slate #64748B structure, muted rust #C2410C alert"
+
+palette:
+  background: "#FFFFFF"
+  surface: "#FFFFFF"
+  surface_muted: "#F8FAFC"
+  border: "#CBD5E1"
+  border_accent: "#2251FF"
+  primary: "#051C2C"
+  secondary: "#334155"
+  muted: "#64748B"
+  accent: "#2251FF"
+  accent_secondary: "#051C2C"
+  accent_teal: "#0284C7"
+  success: "#059669"
+  warning: "#D97706"
+  danger: "#C2410C"
+
+  # Status Badges
+  badge_blue_fill: "#EEF2FF"
+  badge_blue_text: "#1E3A8A"
+  badge_green_fill: "#ECFDF5"
+  badge_green_text: "#065F46"
+  badge_amber_fill: "#FFFBEB"
+  badge_amber_text: "#92400E"
+  badge_red_fill: "#FFF7ED"
+  badge_red_text: "#9A3412"
+  badge_slate_fill: "#F1F5F9"
+  badge_slate_text: "#334155"
+  badge_muted_fill: "#F8FAFC"
+  badge_muted_text: "#64748B"
+
+geometry:
+  corner_radius: 0
+  enable_shadows: false
+  card_border_width_pt: 1.0
+  accent_stripe_height_in: 0.08
+
+typography:
+  font_family: "Calibri, Helvetica, Arial, sans-serif"
+  font_family_header: "Georgia, Calibri, Helvetica, Arial, sans-serif"
+  thresholds:
+    tracker_pt: 11.0
+    action_title_pt: 20.0
+    subtitle_pt: 12.5
+    card_title_pt: 14.0
+    body_pt: 12.0
+    bullet_pt: 11.5
+    caption_pt: 10.5
+    metric_large_pt: 26.0
+    metric_medium_pt: 18.0
+    metric_small_pt: 14.0
+    badge_pt: 10.0
+
+diagram:
+  canvas_bg: "#FFFFFF"
+  container_fill: "#F8FAFC"
+  container_stroke: "#CBD5E1"
+  container_font: "#051C2C"
+  node_fill: "#FFFFFF"
+  node_stroke: "#2251FF"
+  node_stroke_width: "2"
+  node_font: "#051C2C"
+  edge_stroke: "#475569"
+  edge_stroke_width: "1.5"

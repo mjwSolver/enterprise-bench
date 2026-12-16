@@ -126,6 +126,9 @@ uv run bench ppt export-preview --pptx <deck.pptx> [--output <dir>] [--dpi 150] 
 
 # Run automated DrawingML spatial collision and text overflow linter on PPTX slides
 uv run bench ppt visual-qa [--file <deck.pptx>] [--capture-live] [--output-dir <dir>]
+
+# Render a small-scale headless storyboard PNG (<=8 panels) for focused before/after visual review
+uv run bench ppt storyboard <deck.pptx> [--before <baseline.pptx>] [--slides 1,2] [--labels "Before,After"] [--output <out.png>]
 ```
 
 ---
@@ -249,6 +252,21 @@ uv run bench diagram v2 visual-qa <spec.yaml> [--tier both|1|2] [--output <dir>]
 
 # Reconcile PowerPoint DrawingML slide mutations against declarative YAML AST (Topic 11)
 uv run bench diagram v2 reconcile <spec.yaml|deck.pptx> [--pptx <deck.pptx>] [--spec <spec.yaml>] [--slide <num>] [--dry-run] [--no-recompile] [--format all]
+```
+
+### 6b. Diagram Engine V3 Subsystem (`bench diagram v3`)
+
+```bash
+# Compile a V3 spec (ELK-style edge merging, disciplined color grammars, opt-in Morph, scrim spotlight)
+uv run bench diagram v3 compile <spec.yaml> [--output <dir>] [--color-mode executive|c4_tiered|diagnostic|categorical_cud|legacy] [--colorblind-safe] [--legend-position auto|header_strip|above_footer|bottom_right|none] [--pptx-only]
+
+# Export Draft-2020-12 JSON Schema for VS Code yaml-language-server IntelliSense
+uv run bench diagram v3 schema [--output <diagram_v3.schema.json>]
+
+# Generate isolated interactive demo packs (routing/morph, color grammar, dim vs. black-out spotlight)
+uv run bench diagram v3 demo [--output output/demo_diagram_v3]
+uv run bench diagram v3 color-demo [--output output/demo_diagram_v3]
+uv run bench diagram v3 spotlight-demo [--output output/demo_diagram_v3]
 ```
 
 ---
