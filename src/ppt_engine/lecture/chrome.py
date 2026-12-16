@@ -185,7 +185,7 @@ def apply_content_chrome(
     brand: BrandPack,
     spec: Dict[str, Any],
     dark: bool = False,
-    layout_mode: str = "content_open",
+    layout_mode: str = "content_hex_top",
     title_pt: float = 24.0,
 ) -> CanvasSlot:
     """Apply header, dynamic tracker, optional takeaway bar, and page number; return `CanvasSlot`.
@@ -216,33 +216,8 @@ def apply_content_chrome(
         line_color = theme.get_rgb("accent_secondary") if is_dark else theme.get_rgb("border")
         add_rect(slide, DEFAULT_MARGIN_X, 6.96, DEFAULT_CONTENT_W, 0.015, fill_color=line_color, name="chrome_footer_rule")
 
-    # Dynamic tracker separator placed immediately after the measured logo strip
-    tracker = spec.get("tracker", "")
-    if tracker:
-        has_logos = bool(brand.logos_dark if is_dark else brand.logos_light)
-        if has_logos and logo_end_x and logo_end_x > DEFAULT_MARGIN_X:
-            sep_x = logo_end_x + 0.16
-            sep_color = RGBColor(0x93, 0xC5, 0xFD) if is_dark else theme.get_rgb("border")
-            add_rect(slide, sep_x, 0.21, 0.018, 0.28, fill_color=sep_color, name="chrome_tracker_sep")
-            tracker_x = sep_x + 0.14
-        else:
-            tracker_x = DEFAULT_MARGIN_X
-        max_tracker_right = 8.85 if has_top_right_hex else 12.60
-        tracker_w = max(2.2, max_tracker_right - tracker_x)
-        add_rich_textbox(
-            slide,
-            tracker_x,
-            0.20,
-            tracker_w,
-            0.32,
-            str(tracker).upper(),
-            body_font,
-            min_pt,
-            tracker_color,
-            bold=True,
-            rich=False,
-            name="chrome_tracker",
-        )
+    # Top-left tracker eyebrows are intentionally omitted so the logo strip
+    # stays clean and uncrowded across all slides.
 
     # Adaptive Action / Concept Title (clears top-right hexes when present & grows cleanly for 2-line titles)
     title = spec.get("title", "")
@@ -271,7 +246,7 @@ def apply_content_chrome(
 
     subtitle = spec.get("subtitle", "")
     if subtitle:
-        sub_w = 8.40 if has_top_right_hex else DEFAULT_CONTENT_W
+        sub_w = 8.20 if has_top_right_hex else DEFAULT_CONTENT_W
         sub_pt = max(min_pt, 13.0)
         est_sub_h = estimate_text_height_in(str(subtitle), sub_pt, sub_w, line_spacing=1.15, buffer=1.18)
         sub_h = max(0.36, min(0.85, est_sub_h + 0.04))
@@ -290,6 +265,9 @@ def apply_content_chrome(
             name="chrome_subtitle",
         )
         content_top = content_top + sub_h + 0.12
+
+    if has_top_right_hex:
+        content_top = max(content_top, 1.92)
 
     # Footer text (only when no master provides the locked trapezoid/right-footer chrome)
     if not brand.has_master:
@@ -351,8 +329,8 @@ def apply_content_chrome(
             name="chrome_page_num",
         )
 
-    # Optional takeaway bar — reclaims 0.78" automatically when omitted
-    takeaway = spec.get("takeaway")
+    # Optional takeaway bar — disabled by default for lecture slides unless `show_takeaway: true`
+    takeaway = spec.get("takeaway") if spec.get("show_takeaway", False) else None
     if takeaway:
         bar_bg = theme.get_rgb("accent") if is_dark else RGBColor(0xF1, 0xF5, 0xF9)
         bar_border = None if is_dark else theme.get_rgb("border")

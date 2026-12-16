@@ -49,12 +49,62 @@ from .vector_geom import (
     COBALT_HEX,
     NAVY_HEX,
     PERIWINKLE_HEX,
+    draw_bottom_left_hex_cluster,
     draw_icon_ring,
     draw_micro_hex_bullet,
     draw_periwinkle_rule,
 )
 
 ArchetypeRenderer = Callable[[Presentation, Theme, BrandPack, Dict[str, Any], List[Path]], None]
+
+
+def _new_content_slide(
+    prs: Presentation,
+    theme: Theme,
+    brand: BrandPack,
+    spec: Dict[str, Any],
+    default_mode: str = "content_hex_top",
+    title_pt: float = 24.0,
+) -> Any:
+    """Create a content slide using `spec['layout_mode']` or `default_mode` and return `(slide, slot)`."""
+    layout_mode = spec.get("layout_mode", default_mode)
+    slide = new_slide(prs, theme, brand, mode=layout_mode)
+    slot = apply_content_chrome(slide, theme, brand, spec, layout_mode=layout_mode, title_pt=title_pt)
+    return slide, slot
+
+
+def _apply_adjustable_bottom_hex(slide: Any, spec: Dict[str, Any], default_mode: str = "content_hex_bl") -> str:
+    """Resolve layout mode for bottom-left hex slides and draw editable hexes when customized."""
+    show_hex = bool(spec.get("bottom_hex", True))
+    offset = spec.get("bottom_hex_offset")
+    scale = spec.get("bottom_hex_scale")
+    has_custom = offset is not None or scale is not None
+    if not show_hex or has_custom:
+        return "content_minimal"
+    return spec.get("layout_mode", default_mode)
+
+
+def _draw_custom_bottom_hex_if_needed(slide: Any, spec: Dict[str, Any]) -> None:
+    show_hex = bool(spec.get("bottom_hex", True))
+    offset = spec.get("bottom_hex_offset")
+    scale = spec.get("bottom_hex_scale")
+    if show_hex and (offset is not None or scale is not None):
+        dx = float(offset[0]) if isinstance(offset, (list, tuple)) and len(offset) >= 1 else 0.0
+        dy = float(offset[1]) if isinstance(offset, (list, tuple)) and len(offset) >= 2 else 0.0
+        sc = float(scale) if scale is not None else 1.0
+        draw_bottom_left_hex_cluster(
+            slide.shapes,
+            dark=False,
+            x_offset=dx,
+            y_offset=dy,
+            scale=sc,
+            name_prefix="brand_hex_bl",
+        )
+
+
+def _is_open_style(spec: Dict[str, Any]) -> bool:
+    """Return True when deck/slide style is `open` (default), False for `wireframe`."""
+    return str(spec.get("style", "open")).strip().lower() != "wireframe"
 
 
 def _render_visual_in_box(
@@ -226,8 +276,7 @@ def render_open_concept(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
     """Week 13 open-editorial borderless split: oversized concept left, thin rule, open points/visual right."""
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     hdr_font = theme.ppt_font_family_header
     body_font = theme.ppt_font_family
     mono_font = theme.ppt_font_family_mono
@@ -329,35 +378,46 @@ def render_open_statement(
 def render_three_cards(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     cards = spec["cards"]
-    gap = 0.36
+    open_style = _is_open_style(spec) or bool(spec.get("open_style", False))
+    gap = 0.64 if open_style else 0.36
     card_w = (slot.w - gap * (len(cards) - 1)) / max(1, len(cards))
     card_y = slot.y + 0.14
     card_h = min(4.35, slot.h - 0.24)
-    open_style = bool(spec.get("open_style", False))
+    has_any_meta = any(bool(c.get("meta")) for c in cards)
+    if open_style:
+        max_body_h = max(
+            (estimate_text_height_in(str(c.get("body") or ""), 13.0, max(1.5, card_w), line_spacing=1.28) for c in cards),
+            default=1.0,
+        )
+        rule_h = card_h - 0.36 if has_any_meta else min(card_h - 0.36, max(1.85, 1.55 + max_body_h))
+    else:
+        rule_h = card_h - 0.36
 
     for i, c in enumerate(cards):
         x = slot.x + i * (card_w + gap)
         focal = bool(c.get("focal"))
-        if open_style and not focal:
-            add_rect(slide, x, card_y, 0.04, card_h, fill_color=theme.get_rgb("border"), name=f"card_{i}_rule")
+        if open_style:
+            if i > 0:
+                draw_periwinkle_rule(slide, x - gap / 2.0 - 0.0125, card_y + 0.18, 0.025, rule_h, color_hex=PERIWINKLE_HEX, name=f"card_{i}_rule")
+            pad_x = 0.0
         else:
             fill = theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface")
             border = theme.get_rgb("accent") if focal else theme.get_rgb("border")
             add_rect(slide, x, card_y, card_w, card_h, fill_color=fill, border_color=border, border_pt=1.75 if focal else 1.0, name=f"card_{i}_bg")
+            pad_x = 0.26
 
-        add_rich_textbox(slide, x + 0.26, card_y + 0.30, card_w - 0.52, 0.34, c["eyebrow"], theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"card_{i}_eyebrow")
-        add_rich_textbox(slide, x + 0.26, card_y + 0.78, card_w - 0.52, 0.56, c["heading"], theme.ppt_font_family_header, 19.0, theme.get_rgb("primary"), bold=True, rich=False, name=f"card_{i}_heading")
+        add_rich_textbox(slide, x + pad_x, card_y + 0.28, card_w - 2 * pad_x, 0.34, c["eyebrow"], theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"card_{i}_eyebrow")
+        add_rich_textbox(slide, x + pad_x, card_y + 0.74, card_w - 2 * pad_x, 0.56, c["heading"], theme.ppt_font_family_header, 19.0, theme.get_rgb("primary"), bold=True, rich=False, name=f"card_{i}_heading")
         add_rich_textbox(
             slide,
-            x + 0.26,
-            card_y + 1.54,
-            card_w - 0.52,
-            max(0.8, card_h - 2.35),
+            x + pad_x,
+            card_y + 1.48,
+            card_w - 2 * pad_x,
+            max(0.8, card_h - 2.30),
             c["body"],
             theme.ppt_font_family,
             13.0,
@@ -368,19 +428,19 @@ def render_three_cards(
             name=f"card_{i}_body",
         )
         if c.get("meta"):
-            add_rect(slide, x + 0.26, card_y + card_h - 0.76, card_w - 0.52, 0.015, fill_color=theme.get_rgb("border"), name=f"card_{i}_meta_rule")
-            add_rich_textbox(slide, x + 0.26, card_y + card_h - 0.62, card_w - 0.52, 0.42, c["meta"], theme.ppt_font_family, min_pt, theme.get_rgb("primary"), bold=True, rich=False, name=f"card_{i}_meta")
+            add_rect(slide, x + pad_x, card_y + card_h - 0.76, card_w - 2 * pad_x, 0.015, fill_color=theme.get_rgb("border"), name=f"card_{i}_meta_rule")
+            add_rich_textbox(slide, x + pad_x, card_y + card_h - 0.62, card_w - 2 * pad_x, 0.42, c["meta"], theme.ppt_font_family, min_pt, theme.get_rgb("primary"), bold=True, rich=False, name=f"card_{i}_meta")
 
 
 def render_two_cards(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     cards = spec["cards"]
-    gap = 0.42
+    open_style = _is_open_style(spec)
+    gap = 0.80 if open_style else 0.42
     card_w = (slot.w - gap) / 2.0
     card_y = slot.y + 0.12
     card_h = min(4.55, slot.h - 0.22)
@@ -388,19 +448,23 @@ def render_two_cards(
     for i, c in enumerate(cards):
         x = slot.x + i * (card_w + gap)
         focal = bool(c.get("focal"))
-        fill = theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface")
-        border = theme.get_rgb("accent") if focal else theme.get_rgb("border")
-        add_rect(slide, x, card_y, card_w, card_h, fill_color=fill, border_color=border, border_pt=1.75 if focal else 1.0, name=f"two_card_{i}_bg")
+        if open_style:
+            pad_x = 0.0
+        else:
+            fill = theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface")
+            border = theme.get_rgb("accent") if focal else theme.get_rgb("border")
+            add_rect(slide, x, card_y, card_w, card_h, fill_color=fill, border_color=border, border_pt=1.75 if focal else 1.0, name=f"two_card_{i}_bg")
+            pad_x = 0.32
 
-        add_rich_textbox(slide, x + 0.32, card_y + 0.32, card_w - 0.64, 0.32, c["eyebrow"], theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"two_card_{i}_eyebrow")
-        add_rich_textbox(slide, x + 0.32, card_y + 0.76, card_w - 0.64, 0.54, c["heading"], theme.ppt_font_family_header, 19.5, theme.get_rgb("primary"), bold=True, rich=False, name=f"two_card_{i}_heading")
-        add_rect(slide, x + 0.32, card_y + 1.40, card_w - 0.64, 0.015, fill_color=theme.get_rgb("border"), name=f"two_card_{i}_rule")
+        add_rich_textbox(slide, x + pad_x, card_y + 0.28, card_w - 2 * pad_x, 0.32, c["eyebrow"], theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"two_card_{i}_eyebrow")
+        add_rich_textbox(slide, x + pad_x, card_y + 0.70, card_w - 2 * pad_x, 0.54, c["heading"], theme.ppt_font_family_header, 19.5, theme.get_rgb("primary"), bold=True, rich=False, name=f"two_card_{i}_heading")
+        add_rect(slide, x + pad_x, card_y + 1.32, card_w - 2 * pad_x, 0.015, fill_color=theme.get_rgb("border"), name=f"two_card_{i}_rule")
         add_rich_bullets(
             slide,
-            x + 0.32,
-            card_y + 1.62,
-            card_w - 0.64,
-            max(0.8, card_h - 1.90),
+            x + pad_x,
+            card_y + 1.54,
+            card_w - 2 * pad_x,
+            max(0.8, card_h - 1.82),
             c["bullets"],
             theme.ppt_font_family,
             13.0,
@@ -415,64 +479,100 @@ def render_two_cards(
 def render_numbered_rows(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     rows = spec["rows"]
     avail_h = slot.h - 0.12
-    gap = 0.16
-    row_h = min(0.92, (avail_h - gap * max(0, len(rows) - 1)) / max(1, len(rows)))
+    open_style = _is_open_style(spec)
+    gap = 0.08 if open_style else 0.16
+    row_h = min(0.96, (avail_h - gap * max(0, len(rows) - 1)) / max(1, len(rows)))
     start_y = slot.y + 0.06
+    hairline = RGBColor(0xCB, 0xD5, 0xE1)
+    pill_bg = RGBColor(0xEA, 0xF0, 0xFB)
 
+    if open_style:
+        add_rect(slide, slot.x, start_y - 0.02, slot.w, 0.015, fill_color=hairline, name="rows_top_rule")
     for idx, r in enumerate(rows):
         y = start_y + idx * (row_h + gap)
-        add_rect(slide, slot.x, y, slot.w, row_h, fill_color=theme.get_rgb("surface"), border_color=theme.get_rgb("border"), border_pt=1.0, name=f"row_{idx}_bg")
-        add_rect(slide, slot.x, y, 0.92, row_h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("border"), border_pt=1.0, name=f"row_{idx}_num_bg")
-        add_rich_textbox(slide, slot.x, y, 0.92, row_h, r["num"], theme.ppt_font_family_header, 18.0, theme.get_rgb("accent"), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_num")
-        add_rich_textbox(slide, slot.x + 1.15, y, 3.15, row_h, r["label"], theme.ppt_font_family_header, 15.5, theme.get_rgb("primary"), bold=True, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_label")
-        add_rich_textbox(
-            slide,
-            slot.x + 4.45,
-            y,
-            slot.w - 4.70,
-            row_h,
-            r["desc"],
-            theme.ppt_font_family,
-            min_pt,
-            theme.get_rgb("secondary"),
-            lead_color=theme.get_rgb("primary"),
-            mono_font=theme.ppt_font_family_mono,
-            valign=MSO_ANCHOR.MIDDLE,
-            name=f"row_{idx}_desc",
-        )
+        if open_style:
+            if idx % 2 == 0:
+                add_rect(slide, slot.x, y, slot.w, row_h, fill_color=RGBColor(0xF8, 0xFA, 0xFC), border_color=None, name=f"row_{idx}_bg")
+            badge_h = min(0.50, row_h - 0.18)
+            badge_y = y + (row_h - badge_h) / 2.0
+            add_rect(slide, slot.x + 0.10, badge_y, 0.64, badge_h, fill_color=pill_bg, border_color=None, name=f"row_{idx}_num_bg")
+            add_rich_textbox(slide, slot.x + 0.10, badge_y, 0.64, badge_h, r["num"], theme.ppt_font_family_header, 16.5, theme.get_rgb("accent"), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_num")
+            add_rich_textbox(slide, slot.x + 0.96, y, 3.25, row_h, r["label"], theme.ppt_font_family_header, 15.5, theme.get_rgb("primary"), bold=True, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_label")
+            add_rich_textbox(
+                slide,
+                slot.x + 4.35,
+                y,
+                slot.w - 4.55,
+                row_h,
+                r["desc"],
+                theme.ppt_font_family,
+                min_pt,
+                theme.get_rgb("secondary"),
+                lead_color=theme.get_rgb("primary"),
+                mono_font=theme.ppt_font_family_mono,
+                valign=MSO_ANCHOR.MIDDLE,
+                name=f"row_{idx}_desc",
+            )
+            add_rect(slide, slot.x, y + row_h + 0.02, slot.w, 0.012, fill_color=hairline, name=f"row_{idx}_rule")
+        else:
+            add_rect(slide, slot.x, y, slot.w, row_h, fill_color=theme.get_rgb("surface"), border_color=theme.get_rgb("border"), border_pt=1.0, name=f"row_{idx}_bg")
+            add_rect(slide, slot.x, y, 0.92, row_h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("border"), border_pt=1.0, name=f"row_{idx}_num_bg")
+            add_rich_textbox(slide, slot.x, y, 0.92, row_h, r["num"], theme.ppt_font_family_header, 18.0, theme.get_rgb("accent"), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_num")
+            add_rich_textbox(slide, slot.x + 1.15, y, 3.15, row_h, r["label"], theme.ppt_font_family_header, 15.5, theme.get_rgb("primary"), bold=True, valign=MSO_ANCHOR.MIDDLE, rich=False, name=f"row_{idx}_label")
+            add_rich_textbox(
+                slide,
+                slot.x + 4.45,
+                y,
+                slot.w - 4.70,
+                row_h,
+                r["desc"],
+                theme.ppt_font_family,
+                min_pt,
+                theme.get_rgb("secondary"),
+                lead_color=theme.get_rgb("primary"),
+                mono_font=theme.ppt_font_family_mono,
+                valign=MSO_ANCHOR.MIDDLE,
+                name=f"row_{idx}_desc",
+            )
 
 
 def render_two_tables(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
-    left_slot, right_slot = slot.split_horizontal(0.5, gap=0.42)
+    open_style = _is_open_style(spec)
+    gap = 0.60 if open_style else 0.42
+    left_slot, right_slot = slot.split_horizontal(0.5, gap=gap)
+    if open_style:
+        draw_periwinkle_rule(slide, left_slot.right + gap / 2.0, slot.y + 0.12, 0.025, min(3.85, slot.h - 0.30), color_hex=PERIWINKLE_HEX, name="two_tbl_col_rule")
     for key, s_slot in (("left", left_slot), ("right", right_slot)):
         side = spec.get(key) or {}
         if not isinstance(side, dict):
             side = {}
         focal = bool(side.get("focal"))
-        fill = theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface")
-        border = theme.get_rgb("accent") if focal else theme.get_rgb("border")
         card_h = s_slot.h - 0.08
-        add_rect(slide, s_slot.x, s_slot.y, s_slot.w, card_h, fill_color=fill, border_color=border, border_pt=1.75 if focal else 1.0, name=f"two_tbl_{key}_bg")
+        if open_style:
+            pad_x = 0.06
+        else:
+            fill = theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface")
+            border = theme.get_rgb("accent") if focal else theme.get_rgb("border")
+            add_rect(slide, s_slot.x, s_slot.y, s_slot.w, card_h, fill_color=fill, border_color=border, border_pt=1.75 if focal else 1.0, name=f"two_tbl_{key}_bg")
+            pad_x = 0.26
         if side.get("heading"):
-            add_rich_textbox(slide, s_slot.x + 0.26, s_slot.y + 0.20, s_slot.w - 0.52, 0.34, str(side["heading"]), theme.ppt_font_family, 12.5, theme.get_rgb("accent") if focal else theme.get_rgb("muted"), bold=True, rich=False, name=f"two_tbl_{key}_hdr")
+            add_rich_textbox(slide, s_slot.x + pad_x, s_slot.y + 0.18, s_slot.w - 2 * pad_x, 0.34, str(side["heading"]), theme.ppt_font_family, 12.5, theme.get_rgb("accent") if focal else theme.get_rgb("muted"), bold=True, rich=False, name=f"two_tbl_{key}_hdr")
         build_clean_native_table(
             slide,
             theme,
-            s_slot.x + 0.26,
-            s_slot.y + 0.66,
-            s_slot.w - 0.52,
+            s_slot.x + pad_x,
+            s_slot.y + 0.62,
+            s_slot.w - 2 * pad_x,
             2.45,
             side.get("headers") or [],
             side.get("rows") or [],
@@ -483,10 +583,10 @@ def render_two_tables(
         if side.get("caption"):
             add_rich_textbox(
                 slide,
-                s_slot.x + 0.26,
-                s_slot.y + 3.32,
-                s_slot.w - 0.52,
-                max(0.5, card_h - 3.48),
+                s_slot.x + pad_x,
+                s_slot.y + 3.28,
+                s_slot.w - 2 * pad_x,
+                max(0.5, card_h - 3.44),
                 str(side["caption"]),
                 theme.ppt_font_family,
                 min_pt,
@@ -499,26 +599,35 @@ def render_two_tables(
 def render_kpi_and_two_cards(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
-    top_slot, bottom_slot = slot.split_vertical(top_h=1.56, gap=0.30)
+    open_style = _is_open_style(spec)
+    top_slot, bottom_slot = slot.split_vertical(top_h=1.42 if open_style else 1.56, gap=0.32 if open_style else 0.30)
     kpis = list(spec.get("kpis") or [])
-    kpi_gap = 0.36
+    kpi_gap = 0.32 if open_style else 0.36
     kpi_w = (top_slot.w - kpi_gap * max(0, len(kpis) - 1)) / max(1, len(kpis))
     for i, k in enumerate(kpis):
         if not isinstance(k, dict):
             continue
         x = top_slot.x + i * (kpi_w + kpi_gap)
         focal = bool(k.get("focal"))
-        add_rect(slide, x, top_slot.y + 0.04, kpi_w, 1.50, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.75 if focal else 1.0, name=f"kpi_{i}_bg")
-        add_rich_textbox(slide, x + 0.24, top_slot.y + 0.18, kpi_w - 0.48, 0.72, str(k.get("value") or ""), theme.ppt_font_family_header, 32.0, theme.get_rgb("accent") if focal else theme.get_rgb("primary"), bold=True, rich=False, name=f"kpi_{i}_val")
-        add_rect(slide, x + 0.24, top_slot.y + 0.96, kpi_w - 0.48, 0.015, fill_color=theme.get_rgb("border"), name=f"kpi_{i}_rule")
-        add_rich_textbox(slide, x + 0.24, top_slot.y + 1.06, kpi_w - 0.48, 0.36, str(k.get("label") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("secondary"), name=f"kpi_{i}_lbl")
+        if open_style:
+            # Soft borderless tonal stat tiles (no borders, no stripes)
+            tile_fill = RGBColor(0xEE, 0xF3, 0xFC) if focal else theme.get_rgb("surface_muted")
+            add_rect(slide, x, top_slot.y + 0.04, kpi_w, 1.26, fill_color=tile_fill, name=f"kpi_{i}_bg")
+            pad_x = 0.24
+            add_rich_textbox(slide, x + pad_x, top_slot.y + 0.16, kpi_w - 2 * pad_x, 0.64, str(k.get("value") or ""), theme.ppt_font_family_header, 32.0, theme.get_rgb("accent") if focal else theme.get_rgb("primary"), bold=True, rich=False, name=f"kpi_{i}_val")
+            add_rich_textbox(slide, x + pad_x, top_slot.y + 0.84, kpi_w - 2 * pad_x, 0.36, str(k.get("label") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("secondary"), name=f"kpi_{i}_lbl")
+        else:
+            add_rect(slide, x, top_slot.y + 0.04, kpi_w, 1.50, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.75 if focal else 1.0, name=f"kpi_{i}_bg")
+            pad_x = 0.24
+            add_rich_textbox(slide, x + pad_x, top_slot.y + 0.16, kpi_w - 2 * pad_x, 0.72, str(k.get("value") or ""), theme.ppt_font_family_header, 32.0, theme.get_rgb("accent") if focal else theme.get_rgb("primary"), bold=True, rich=False, name=f"kpi_{i}_val")
+            add_rect(slide, x + pad_x, top_slot.y + 0.94, kpi_w - 2 * pad_x, 0.015, fill_color=theme.get_rgb("border"), name=f"kpi_{i}_rule")
+            add_rich_textbox(slide, x + pad_x, top_slot.y + 1.04, kpi_w - 2 * pad_x, 0.36, str(k.get("label") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("secondary"), name=f"kpi_{i}_lbl")
 
     cards = list(spec.get("cards") or [])
-    c_gap = 0.42
+    c_gap = 0.80 if open_style else 0.42
     c_w = (bottom_slot.w - c_gap) / 2.0
     c_h = bottom_slot.h - 0.06
     for i, c in enumerate(cards):
@@ -526,15 +635,19 @@ def render_kpi_and_two_cards(
             continue
         x = bottom_slot.x + i * (c_w + c_gap)
         focal = bool(c.get("focal"))
-        add_rect(slide, x, bottom_slot.y, c_w, c_h, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.5 if focal else 1.0, name=f"kpi_card_{i}_bg")
-        add_rich_textbox(slide, x + 0.28, bottom_slot.y + 0.24, c_w - 0.56, 0.32, str(c.get("eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"kpi_card_{i}_eyebrow")
-        add_rich_textbox(slide, x + 0.28, bottom_slot.y + 0.60, c_w - 0.56, 0.44, str(c.get("heading") or ""), theme.ppt_font_family_header, 16.5, theme.get_rgb("primary"), bold=True, rich=False, name=f"kpi_card_{i}_heading")
+        if open_style:
+            pad_x = 0.0
+        else:
+            add_rect(slide, x, bottom_slot.y, c_w, c_h, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.5 if focal else 1.0, name=f"kpi_card_{i}_bg")
+            pad_x = 0.28
+        add_rich_textbox(slide, x + pad_x, bottom_slot.y + 0.20, c_w - 2 * pad_x, 0.32, str(c.get("eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"kpi_card_{i}_eyebrow")
+        add_rich_textbox(slide, x + pad_x, bottom_slot.y + 0.56, c_w - 2 * pad_x, 0.44, str(c.get("heading") or ""), theme.ppt_font_family_header, 16.5, theme.get_rgb("primary"), bold=True, rich=False, name=f"kpi_card_{i}_heading")
         add_rich_bullets(
             slide,
-            x + 0.28,
-            bottom_slot.y + 1.14,
-            c_w - 0.56,
-            max(0.6, c_h - 1.32),
+            x + pad_x,
+            bottom_slot.y + 1.10,
+            c_w - 2 * pad_x,
+            max(0.6, c_h - 1.28),
             c.get("bullets") or [],
             theme.ppt_font_family,
             min_pt,
@@ -549,14 +662,13 @@ def render_kpi_and_two_cards(
 def render_plot_full(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     has_cap = bool(spec.get("caption"))
     cap_h = 0.50 if has_cap else 0.0
     frame_h = slot.h - cap_h - (0.14 if has_cap else 0.06)
-    _render_visual_in_box(slide, theme, spec, search_dirs, slot.x, slot.y, slot.w, frame_h, pad=0.16, framed=True)
+    _render_visual_in_box(slide, theme, spec, search_dirs, slot.x, slot.y, slot.w, frame_h, pad=0.16, framed=not _is_open_style(spec))
 
     if has_cap:
         add_rich_textbox(slide, slot.x + 0.05, slot.y + frame_h + 0.12, slot.w - 0.10, cap_h, spec["caption"], theme.ppt_font_family, min_pt, theme.get_rgb("primary"), bold=True, rich=False, name="plot_caption")
@@ -565,24 +677,29 @@ def render_plot_full(
 def render_plot_and_note(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
-    plot_slot, note_slot = slot.split_horizontal(float(spec.get("plot_ratio", 0.65)), gap=0.34)
+    open_style = _is_open_style(spec)
+    gap = 0.42 if open_style else 0.34
+    plot_slot, note_slot = slot.split_horizontal(float(spec.get("plot_ratio", 0.65)), gap=gap)
     h = slot.h - 0.06
-    _render_visual_in_box(slide, theme, spec, search_dirs, plot_slot.x, plot_slot.y, plot_slot.w, h, pad=0.14, framed=True)
+    _render_visual_in_box(slide, theme, spec, search_dirs, plot_slot.x, plot_slot.y, plot_slot.w, h, pad=0.10 if open_style else 0.14, framed=not open_style)
 
-    add_rect(slide, note_slot.x, note_slot.y, note_slot.w, h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="plot_note_bg")
-    add_rich_textbox(slide, note_slot.x + 0.26, note_slot.y + 0.28, note_slot.w - 0.52, 0.32, str(spec.get("note_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="plot_note_eyebrow")
-    add_rich_textbox(slide, note_slot.x + 0.26, note_slot.y + 0.68, note_slot.w - 0.52, 0.48, str(spec.get("note_heading") or ""), theme.ppt_font_family_header, 17.5, theme.get_rgb("primary"), bold=True, rich=False, name="plot_note_heading")
-    add_rect(slide, note_slot.x + 0.26, note_slot.y + 1.24, note_slot.w - 0.52, 0.015, fill_color=theme.get_rgb("border"), name="plot_note_rule")
+    if open_style:
+        pad_x = 0.04
+    else:
+        add_rect(slide, note_slot.x, note_slot.y, note_slot.w, h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="plot_note_bg")
+        pad_x = 0.26
+    add_rich_textbox(slide, note_slot.x + pad_x, note_slot.y + 0.24, note_slot.w - 2 * pad_x, 0.32, str(spec.get("note_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="plot_note_eyebrow")
+    add_rich_textbox(slide, note_slot.x + pad_x, note_slot.y + 0.64, note_slot.w - 2 * pad_x, 0.48, str(spec.get("note_heading") or ""), theme.ppt_font_family_header, 17.5, theme.get_rgb("primary"), bold=True, rich=False, name="plot_note_heading")
+    add_rect(slide, note_slot.x + pad_x, note_slot.y + 1.20, note_slot.w - 2 * pad_x, 0.015, fill_color=theme.get_rgb("border"), name="plot_note_rule")
     add_rich_bullets(
         slide,
-        note_slot.x + 0.26,
-        note_slot.y + 1.44,
-        note_slot.w - 0.52,
-        max(0.8, h - 1.62),
+        note_slot.x + pad_x,
+        note_slot.y + 1.40,
+        note_slot.w - 2 * pad_x,
+        max(0.8, h - 1.58),
         spec.get("note_bullets") or [],
         theme.ppt_font_family,
         min_pt,
@@ -597,8 +714,7 @@ def render_plot_and_note(
 def render_table_and_formula(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     gap = 0.36
@@ -622,23 +738,29 @@ def render_table_and_formula(
         name="formula_left_table",
     )
 
+    open_style = _is_open_style(spec)
     cx = slot.x + tbl_w + gap
     card_h = min(avail_h, max(tbl_h, 4.30))
-    add_rect(slide, cx, slot.y, card_w, card_h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="formula_card_bg")
-    add_rich_textbox(slide, cx + 0.28, slot.y + 0.24, card_w - 0.56, 0.32, str(spec.get("formula_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="formula_eyebrow")
-    add_rich_textbox(slide, cx + 0.28, slot.y + 0.64, card_w - 0.56, 0.36, str(spec.get("formula_intro") or ""), theme.ppt_font_family, 12.5, theme.get_rgb("primary"), bold=True, rich=False, name="formula_intro")
+    if open_style:
+        draw_periwinkle_rule(slide, slot.x + tbl_w + gap / 2.0, slot.y + 0.08, 0.025, min(4.0, card_h - 0.16), color_hex=PERIWINKLE_HEX, name="formula_col_rule")
+        pad_x = 0.08
+    else:
+        add_rect(slide, cx, slot.y, card_w, card_h, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="formula_card_bg")
+        pad_x = 0.28
+    add_rich_textbox(slide, cx + pad_x, slot.y + 0.22, card_w - 2 * pad_x, 0.32, str(spec.get("formula_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="formula_eyebrow")
+    add_rich_textbox(slide, cx + pad_x, slot.y + 0.62, card_w - 2 * pad_x, 0.36, str(spec.get("formula_intro") or ""), theme.ppt_font_family, 12.5, theme.get_rgb("primary"), bold=True, rich=False, name="formula_intro")
 
     # Monospace formula box (or native editable OMML math when `formula_latex` / `latex` is supplied)
-    add_rect(slide, cx + 0.28, slot.y + 1.10, card_w - 0.56, 0.72, fill_color=theme.get_rgb("primary"), name="formula_pill_bg")
+    add_rect(slide, cx + pad_x, slot.y + 1.08, card_w - 2 * pad_x, 0.72, fill_color=theme.get_rgb("primary"), name="formula_pill_bg")
     latex_expr = str(spec.get("formula_latex") or spec.get("latex") or "").strip()
     if latex_expr:
         from .omml_math import add_omml_math_textbox
 
         add_omml_math_textbox(
             slide,
-            cx + 0.34,
-            slot.y + 1.14,
-            card_w - 0.68,
+            cx + pad_x + 0.06,
+            slot.y + 1.12,
+            card_w - 2 * pad_x - 0.12,
             0.64,
             latex_expr,
             font_pt=16.0,
@@ -648,9 +770,9 @@ def render_table_and_formula(
     else:
         add_rich_textbox(
             slide,
-            cx + 0.34,
-            slot.y + 1.18,
-            card_w - 0.68,
+            cx + pad_x + 0.06,
+            slot.y + 1.16,
+            card_w - 2 * pad_x - 0.12,
             0.52,
             str(spec.get("formula") or ""),
             theme.ppt_font_family_mono,
@@ -664,10 +786,10 @@ def render_table_and_formula(
         )
     add_rich_bullets(
         slide,
-        cx + 0.28,
-        slot.y + 1.98,
-        card_w - 0.56,
-        max(0.8, card_h - 2.18),
+        cx + pad_x,
+        slot.y + 1.96,
+        card_w - 2 * pad_x,
+        max(0.8, card_h - 2.16),
         spec.get("formula_notes") or [],
         theme.ppt_font_family,
         min_pt,
@@ -682,8 +804,7 @@ def render_table_and_formula(
 def render_split_diagram(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     p1_y = slot.y + 0.08
@@ -728,17 +849,17 @@ def render_split_diagram(
 def render_code_and_note(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
-    gap = 0.34
+    open_style = _is_open_style(spec)
+    gap = 0.42 if open_style else 0.34
     code_w = 7.85
     note_w = slot.w - gap - code_w
     h = min(5.20, slot.h - 0.08)
 
     # Dark Code Card with monospace syntax-highlighted Python
-    add_rect(slide, slot.x, slot.y + 0.06, code_w, h, fill_color=RGBColor(0x0F, 0x17, 0x2A), border_color=theme.get_rgb("primary"), border_pt=1.5, name="code_card_bg")
+    add_rect(slide, slot.x, slot.y + 0.06, code_w, h, fill_color=RGBColor(0x0F, 0x17, 0x2A), border_color=None if open_style else theme.get_rgb("primary"), border_pt=1.5, name="code_card_bg")
     add_rich_textbox(slide, slot.x + 0.26, slot.y + 0.22, code_w - 0.52, 0.32, str(spec.get("code_title") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("border"), bold=True, rich=False, name="code_card_title")
     code_fs = enforce_projector_floor(float(spec.get("code_font_size", 12.0)), theme)
     add_highlighted_code_box(
@@ -753,26 +874,30 @@ def render_code_and_note(
         line_spacing=1.18,
     )
 
-    # Right Note / Output Card
+    # Right Note / Output Panel
     nx = slot.x + code_w + gap
-    add_rect(slide, nx, slot.y + 0.06, note_w, h, fill_color=theme.get_rgb("surface"), border_color=theme.get_rgb("border"), border_pt=1.0, name="code_note_bg")
-    add_rich_textbox(slide, nx + 0.26, slot.y + 0.26, note_w - 0.52, 0.32, str(spec.get("note_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="code_note_eyebrow")
+    if open_style:
+        pad_x = 0.06
+    else:
+        add_rect(slide, nx, slot.y + 0.06, note_w, h, fill_color=theme.get_rgb("surface"), border_color=theme.get_rgb("border"), border_pt=1.0, name="code_note_bg")
+        pad_x = 0.26
+    add_rich_textbox(slide, nx + pad_x, slot.y + 0.26, note_w - 2 * pad_x, 0.32, str(spec.get("note_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="code_note_eyebrow")
 
     body_y = slot.y + 0.68
     if spec.get("output_box"):
-        add_rect(slide, nx + 0.26, body_y, note_w - 0.52, 0.96, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("border"), border_pt=1.0, name="code_output_bg")
-        add_rich_textbox(slide, nx + 0.40, body_y + 0.10, note_w - 0.80, 0.76, str(spec["output_box"]), theme.ppt_font_family_mono, 12.5, theme.get_rgb("primary"), bold=True, line_spacing=1.22, rich=False, name="code_output_text")
+        add_rect(slide, nx + pad_x, body_y, note_w - 2 * pad_x, 0.96, fill_color=theme.get_rgb("surface_muted"), border_color=None if open_style else theme.get_rgb("border"), border_pt=1.0, name="code_output_bg")
+        add_rich_textbox(slide, nx + pad_x + 0.14, body_y + 0.10, note_w - 2 * pad_x - 0.28, 0.76, str(spec["output_box"]), theme.ppt_font_family_mono, 12.5, theme.get_rgb("primary"), bold=True, line_spacing=1.22, rich=False, name="code_output_text")
         body_y += 1.22
     elif spec.get("note_heading"):
-        add_rich_textbox(slide, nx + 0.26, body_y, note_w - 0.52, 0.46, str(spec["note_heading"]), theme.ppt_font_family_header, 17.5, theme.get_rgb("primary"), bold=True, rich=False, name="code_note_heading")
-        add_rect(slide, nx + 0.26, body_y + 0.52, note_w - 0.52, 0.015, fill_color=theme.get_rgb("border"), name="code_note_rule")
+        add_rich_textbox(slide, nx + pad_x, body_y, note_w - 2 * pad_x, 0.46, str(spec["note_heading"]), theme.ppt_font_family_header, 17.5, theme.get_rgb("primary"), bold=True, rich=False, name="code_note_heading")
+        add_rect(slide, nx + pad_x, body_y + 0.52, note_w - 2 * pad_x, 0.015, fill_color=theme.get_rgb("border"), name="code_note_rule")
         body_y += 0.70
 
     add_rich_bullets(
         slide,
-        nx + 0.26,
+        nx + pad_x,
         body_y,
-        note_w - 0.52,
+        note_w - 2 * pad_x,
         max(0.6, (slot.y + 0.06 + h) - body_y - 0.16),
         spec.get("note_bullets") or [],
         theme.ppt_font_family,
@@ -788,8 +913,7 @@ def render_code_and_note(
 def render_formula_and_cards(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
     f_y = slot.y + 0.08
@@ -813,8 +937,9 @@ def render_formula_and_cards(
     else:
         add_rich_textbox(slide, slot.x, f_y, slot.w, f_h, str(spec.get("formula") or ""), theme.ppt_font_family_header, 28.0, RGBColor(0xFF, 0xFF, 0xFF), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, rich=False, name="formula_strip_text")
 
+    open_style = _is_open_style(spec)
     cards = list(spec.get("cards") or [])
-    gap = 0.38
+    gap = 0.50 if open_style else 0.38
     card_w = (slot.w - gap * max(0, len(cards) - 1)) / max(1, len(cards))
     c_y = f_y + f_h + 0.36
     c_h = min(3.45, slot.bottom - c_y - 0.12)
@@ -824,15 +949,21 @@ def render_formula_and_cards(
             continue
         x = slot.x + i * (card_w + gap)
         focal = bool(c.get("focal"))
-        add_rect(slide, x, c_y, card_w, c_h, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.75 if focal else 1.0, name=f"fc_card_{i}_bg")
-        add_rich_textbox(slide, x + 0.28, c_y + 0.28, card_w - 0.56, 0.34, str(c.get("eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"fc_card_{i}_eyebrow")
-        add_rich_textbox(slide, x + 0.28, c_y + 0.72, card_w - 0.56, 0.54, str(c.get("heading") or ""), theme.ppt_font_family_header, 20.0, theme.get_rgb("primary"), bold=True, rich=False, name=f"fc_card_{i}_heading")
+        if open_style:
+            if i > 0:
+                draw_periwinkle_rule(slide, x - gap / 2.0, c_y + 0.12, 0.025, min(2.85, c_h - 0.24), color_hex=PERIWINKLE_HEX, name=f"fc_card_{i}_col_rule")
+            pad_x = 0.08
+        else:
+            add_rect(slide, x, c_y, card_w, c_h, fill_color=theme.get_rgb("surface_muted") if focal else theme.get_rgb("surface"), border_color=theme.get_rgb("accent") if focal else theme.get_rgb("border"), border_pt=1.75 if focal else 1.0, name=f"fc_card_{i}_bg")
+            pad_x = 0.28
+        add_rich_textbox(slide, x + pad_x, c_y + 0.24, card_w - 2 * pad_x, 0.34, str(c.get("eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name=f"fc_card_{i}_eyebrow")
+        add_rich_textbox(slide, x + pad_x, c_y + 0.68, card_w - 2 * pad_x, 0.54, str(c.get("heading") or ""), theme.ppt_font_family_header, 20.0, theme.get_rgb("primary"), bold=True, rich=False, name=f"fc_card_{i}_heading")
         add_rich_textbox(
             slide,
-            x + 0.28,
-            c_y + 1.46,
-            card_w - 0.56,
-            max(0.6, c_h - 1.66),
+            x + pad_x,
+            c_y + 1.42,
+            card_w - 2 * pad_x,
+            max(0.6, c_h - 1.62),
             str(c.get("body") or ""),
             theme.ppt_font_family,
             12.5,
@@ -847,16 +978,16 @@ def render_formula_and_cards(
 def render_plot_and_table(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
-    slide = new_slide(prs, theme, brand, mode="content")
-    slot = apply_content_chrome(slide, theme, brand, spec)
+    slide, slot = _new_content_slide(prs, theme, brand, spec)
     min_pt = enforce_projector_floor(12.0, theme)
 
-    gap = 0.30
+    open_style = _is_open_style(spec)
+    gap = 0.36 if open_style else 0.30
     plot_w = 6.45
     right_w = slot.w - gap - plot_w
     h = slot.h - 0.06
 
-    _render_visual_in_box(slide, theme, spec, search_dirs, slot.x, slot.y, plot_w, h, pad=0.14, framed=True)
+    _render_visual_in_box(slide, theme, spec, search_dirs, slot.x, slot.y, plot_w, h, pad=0.10 if open_style else 0.14, framed=not open_style)
 
     rx = slot.x + plot_w + gap
     add_rich_textbox(slide, rx, slot.y + 0.02, right_w, 0.32, str(spec.get("table_eyebrow") or ""), theme.ppt_font_family, min_pt, theme.get_rgb("accent"), bold=True, rich=False, name="pt_table_eyebrow")
@@ -877,12 +1008,17 @@ def render_plot_and_table(
     if spec.get("insight"):
         iy = slot.y + 3.12
         ih = max(0.6, h - 3.12)
-        add_rect(slide, rx, iy, right_w, ih, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="pt_insight_bg")
+        if open_style:
+            draw_periwinkle_rule(slide, rx, iy + 0.08, right_w, 0.02, color_hex=PERIWINKLE_HEX, name="pt_insight_rule")
+            pad_x = 0.0
+        else:
+            add_rect(slide, rx, iy, right_w, ih, fill_color=theme.get_rgb("surface_muted"), border_color=theme.get_rgb("accent"), border_pt=1.5, name="pt_insight_bg")
+            pad_x = 0.22
         add_rich_textbox(
             slide,
-            rx + 0.22,
+            rx + pad_x,
             iy + 0.14,
-            right_w - 0.44,
+            right_w - 2 * pad_x,
             ih - 0.28,
             spec["insight"],
             theme.ppt_font_family,
@@ -1098,11 +1234,12 @@ def render_hex_stack(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
     """Capstone S18: Asymmetric left title anchored over bottom-left hexes + right hex-bullet stack."""
-    layout_mode = spec.get("layout_mode", "content_hex_bl")
+    layout_mode = _apply_adjustable_bottom_hex(None, spec, default_mode="content_hex_bl")
     slide = new_slide(prs, theme, brand, mode=layout_mode)
     # Render minimal chrome without top title (title sits in left editorial column)
     chrome_spec = {k: v for k, v in spec.items() if k not in ("title", "subtitle")}
     slot = apply_content_chrome(slide, theme, brand, chrome_spec, layout_mode=layout_mode)
+    _draw_custom_bottom_hex_if_needed(slide, spec)
 
     hdr_font = theme.ppt_font_family_header
     body_font = theme.ppt_font_family
@@ -1253,10 +1390,11 @@ def render_kpi_stack(
     prs: Presentation, theme: Theme, brand: BrandPack, spec: Dict[str, Any], search_dirs: List[Path]
 ) -> None:
     """Capstone S14: Left title + context over bottom-left hexes; right stack of Cobalt hero KPIs + hairlines."""
-    layout_mode = spec.get("layout_mode", "content_hex_bl")
+    layout_mode = _apply_adjustable_bottom_hex(None, spec, default_mode="content_hex_bl")
     slide = new_slide(prs, theme, brand, mode=layout_mode)
     chrome_spec = {k: v for k, v in spec.items() if k not in ("title", "subtitle")}
     apply_content_chrome(slide, theme, brand, chrome_spec, layout_mode=layout_mode)
+    _draw_custom_bottom_hex_if_needed(slide, spec)
 
     hdr_font = theme.ppt_font_family_header
     body_font = theme.ppt_font_family

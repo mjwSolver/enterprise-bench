@@ -80,6 +80,10 @@ def compile_lecture_spec(
     prs = create_lecture_presentation(brand)
 
     auto_dividers = bool(data.get("auto_dividers", False))
+    deck_style = str(data.get("style", "open")).strip().lower()
+    if deck_style not in ("open", "wireframe"):
+        deck_style = "open"
+    show_takeaway = bool(data.get("show_takeaway", False))
     last_tracker: Optional[str] = None
     module_counter = 0
 
@@ -95,8 +99,12 @@ def compile_lecture_spec(
                 f"Available: {', '.join(sorted(LECTURE_ARCHETYPES))}"
             )
 
+        effective_spec = dict(slide_spec)
+        effective_spec.setdefault("style", deck_style)
+        effective_spec.setdefault("show_takeaway", show_takeaway)
+
         # Optional automatic full-bleed Cobalt divider on tracker transitions
-        tracker = slide_spec.get("tracker")
+        tracker = effective_spec.get("tracker")
         if auto_dividers and tracker and archetype not in ("cover", "section_divider", "dark_wrapup"):
             if last_tracker is not None and tracker != last_tracker:
                 module_counter += 1
@@ -108,12 +116,13 @@ def compile_lecture_spec(
                         "module_num": f"{module_counter:02d}",
                         "eyebrow": "MODULE",
                         "title": tracker.title(),
+                        "style": deck_style,
                     },
                     search_dirs,
                 )
             last_tracker = tracker
 
-        LECTURE_ARCHETYPES[archetype](prs, theme, brand, slide_spec, search_dirs)
+        LECTURE_ARCHETYPES[archetype](prs, theme, brand, effective_spec, search_dirs)
 
     if output_override is not None:
         out_path = Path(output_override)

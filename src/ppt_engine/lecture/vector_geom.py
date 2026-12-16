@@ -292,17 +292,22 @@ def draw_bottom_left_hex_cluster(
     dark: bool = False,
     primary_hex: str = NAVY_HEX,
     cobalt_hex: str = COBALT_HEX,
+    x_offset: float = 0.0,
+    y_offset: float = 0.0,
+    scale: float = 1.0,
+    name_prefix: str = "master_hex_bl",
 ) -> None:
     """Draw the signature bottom-left 2/3-tone hex cluster (`S04`, `S14`, `S18`, and dark `S19`)."""
+    s = max(0.3, float(scale))
     if dark:
         # S19 on Deep Navy: white top triangle/hex + white left hex + vibrant Cobalt right hex
-        add_clipped_polygon(shapes, hexagon_points(1.48, 5.05, 1.05), WHITE_HEX, name="master_hex_bl_white_top")
-        add_clipped_polygon(shapes, hexagon_points(0.32, 6.72, 1.25), WHITE_HEX, name="master_hex_bl_white_left")
-        add_clipped_polygon(shapes, hexagon_points(2.38, 6.82, 1.25), cobalt_hex, name="master_hex_bl_cobalt")
+        add_clipped_polygon(shapes, hexagon_points(1.48 + x_offset, 5.05 + y_offset, 1.05 * s), WHITE_HEX, name=f"{name_prefix}_white_top")
+        add_clipped_polygon(shapes, hexagon_points(0.32 + x_offset, 6.72 + y_offset, 1.25 * s), WHITE_HEX, name=f"{name_prefix}_white_left")
+        add_clipped_polygon(shapes, hexagon_points(2.38 + x_offset, 6.82 + y_offset, 1.25 * s), cobalt_hex, name=f"{name_prefix}_cobalt")
     else:
         # S04 / S14 / S18 on White: Navy left hex + Cobalt right hex
-        add_clipped_polygon(shapes, hexagon_points(0.35, 6.88, 1.25), primary_hex, name="master_hex_bl_navy")
-        add_clipped_polygon(shapes, hexagon_points(2.35, 6.95, 1.25), cobalt_hex, name="master_hex_bl_cobalt")
+        add_clipped_polygon(shapes, hexagon_points(0.35 + x_offset, 6.88 + y_offset, 1.25 * s), primary_hex, name=f"{name_prefix}_navy")
+        add_clipped_polygon(shapes, hexagon_points(2.35 + x_offset, 6.95 + y_offset, 1.25 * s), cobalt_hex, name=f"{name_prefix}_cobalt")
 
 
 def draw_cover_right_hex_cluster(

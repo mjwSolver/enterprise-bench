@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
@@ -95,6 +96,25 @@ def validate_lecture_presentation(
     )
     issues: List[LectureIssue] = []
 
+    if brand is not None and brand.logos_dark and brand.logos_light:
+        light_hashes = {
+            hashlib.md5(p.read_bytes()).hexdigest()
+            for p in brand.logos_light
+            if p.exists()
+        }
+        for dp in brand.logos_dark:
+            if dp.exists() and hashlib.md5(dp.read_bytes()).hexdigest() in light_hashes:
+                issues.append(
+                    LectureIssue(
+                        check_id="LECT007_DARK_LOGO_CONTRAST",
+                        slide_number=1,
+                        severity="WARNING",
+                        message=f"Dark-mode logo '{dp.name}' is byte-identical to a light-mode logo asset.",
+                        shape_name=dp.name,
+                        suggestion="Provide a white-text dark-background variant for dark divider slides.",
+                    )
+                )
+
     for s_idx, slide in enumerate(prs.slides, 1):
         mode = _slide_mode(slide)
         exclusions = brand.exclusion_zones.get(mode, []) if brand is not None else []
@@ -140,6 +160,56 @@ def validate_lecture_presentation(
                                                 suggestion=f"Raise table font_size to >= {floor_pt} pt.",
                                             )
                                         )
+
+            # 6. AI-tell & layout hygiene guardrails (em-dashes, stripes, header eyebrows)
+            shape_name_l = (getattr(shape, "name", "") or "").lower()
+            if shape_name_l.endswith("_stripe"):
+                issues.append(
+                    LectureIssue(
+                        check_id="LECT006_AI_TELL_GUARDRAIL",
+                        slide_number=s_idx,
+                        severity="WARNING",
+                        message=f"Stripe accent '{rect.label}' detected.",
+                        shape_name=rect.label,
+                        suggestion="Prefer borderless tonal tiles or negative space over accent stripes.",
+                    )
+                )
+            if shape_name_l == "chrome_tracker":
+                issues.append(
+                    LectureIssue(
+                        check_id="LECT006_AI_TELL_GUARDRAIL",
+                        slide_number=s_idx,
+                        severity="WARNING",
+                        message="Header eyebrow 'chrome_tracker' rendered beside institutional logo strip.",
+                        shape_name=rect.label,
+                        suggestion="Omit header tracker eyebrows so the logo strip remains clean.",
+                    )
+                )
+            if shape.has_text_frame and "\u2014" in shape.text_frame.text:
+                issues.append(
+                    LectureIssue(
+                        check_id="LECT006_AI_TELL_GUARDRAIL",
+                        slide_number=s_idx,
+                        severity="WARNING",
+                        message=f"Em-dash ('\u2014') detected in '{rect.label}'.",
+                        shape_name=rect.label,
+                        suggestion="Replace em-dashes with a colon, comma, or hyphen.",
+                    )
+                )
+            if shape.has_table:
+                for row in shape.table.rows:
+                    if any("\u2014" in c.text_frame.text for c in row.cells):
+                        issues.append(
+                            LectureIssue(
+                                check_id="LECT006_AI_TELL_GUARDRAIL",
+                                slide_number=s_idx,
+                                severity="WARNING",
+                                message=f"Em-dash ('\u2014') detected in table '{rect.label}'.",
+                                shape_name=rect.label,
+                                suggestion="Replace em-dashes with a colon, comma, or hyphen.",
+                            )
+                        )
+                        break
 
             if _is_decorative_or_bg(shape, rect):
                 continue

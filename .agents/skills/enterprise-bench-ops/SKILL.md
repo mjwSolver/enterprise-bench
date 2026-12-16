@@ -246,6 +246,9 @@ uv run bench diagram v2 compile specs/my_slide.yaml --target output/deck.pptx --
 # 3. Perceptual Visual QA (WCAG AA contrast + 1080p/720p legibility)
 uv run bench diagram v2 visual-qa output/my_slide.pptx
 
+# 3b. Side-by-Side Storyboard Bakeoff (<= 8 panels total, e.g., 4 before/after slide pairs)
+uv run bench ppt storyboard output/after.pptx --before output/before.pptx --slides 2,6,7,13 -o scratch/compare.png
+
 # 4. Remote Cloud Drift & Race Condition Guard (OCC/CAS & sidecar locks)
 uv run bench stage preflight --remote-drift
 uv run bench stage lock-remote <target>
