@@ -333,8 +333,8 @@ class IconRegistry:
             if pack and icon.get("pack") != pack:
                 continue
             if query:
-                q = query.lower()
-                if q not in icon["id"].lower() and q not in icon.get("title", "").lower():
+                q = str(query).lower()
+                if q not in str(icon.get("id") or "").lower() and q not in str(icon.get("title") or "").lower():
                     continue
             results.append(icon)
         return results
@@ -406,7 +406,7 @@ def import_drawio_library(
     imported_icons = []
 
     for item in shapes:
-        title = item.get("title", "").strip() or "unnamed_shape"
+        title = str(item.get("title") or "").strip() or "unnamed_shape"
         # Create a slug for the file name
         slug = re.sub(r"[^a-zA-Z0-9_]+", "_", title.lower()).strip("_")
         if not slug:

@@ -6,6 +6,8 @@ Typed domain exceptions for lock management, overlay stamping, and staging prefl
 
 from __future__ import annotations
 
+from typing import Optional
+
 
 class DeliveryError(Exception):
     """Base exception for all enterprise delivery subsystem errors."""

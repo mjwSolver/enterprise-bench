@@ -96,10 +96,15 @@ def build_clean_native_table(
     name: str = "lecture_table",
 ) -> Any:
     """Build a natively editable PowerPoint table with crisp hairlines and auto-sized rows."""
+    headers = list(headers or [])
+    rows = [list(r) if isinstance(r, (list, tuple)) else [r] for r in (rows or [])]
+    if not headers and not rows:
+        return None
+
     fs = enforce_projector_floor(font_size, theme)
-    num_cols = max(1, len(headers))
+    num_cols = max(1, len(headers), max((len(r) for r in rows), default=0))
     raw_cw = list(col_widths) if col_widths and len(col_widths) == num_cols else [1.0] * num_cols
-    total_cw = sum(raw_cw)
+    total_cw = sum(raw_cw) or float(num_cols)
     resolved_cw = [w * (cw / total_cw) for cw in raw_cw]
 
     # Auto-estimate row heights based on wrapped text, scaled down only if exceeding max_h
@@ -107,8 +112,11 @@ def build_clean_native_table(
     hdr_h = max(
         0.44,
         max(
-            estimate_text_height_in(str(h_txt), fs, resolved_cw[i] - 0.14, line_spacing=1.15, buffer=CROSS_RENDERER_BUFFER)
-            for i, h_txt in enumerate(headers)
+            (
+                estimate_text_height_in(str(h_txt), fs, resolved_cw[i] - 0.14, line_spacing=1.15, buffer=CROSS_RENDERER_BUFFER)
+                for i, h_txt in enumerate(headers)
+            ),
+            default=0.30,
         )
         + 0.14,
     )
@@ -117,8 +125,11 @@ def build_clean_native_table(
         rh = max(
             0.40,
             max(
-                estimate_text_height_in(str(val), fs, resolved_cw[i] - 0.14, line_spacing=1.15, buffer=CROSS_RENDERER_BUFFER)
-                for i, val in enumerate(row[:num_cols])
+                (
+                    estimate_text_height_in(str(val if val is not None else ""), fs, resolved_cw[i] - 0.14, line_spacing=1.15, buffer=CROSS_RENDERER_BUFFER)
+                    for i, val in enumerate(row[:num_cols])
+                ),
+                default=0.28,
             )
             + 0.12,
         )
@@ -221,10 +232,21 @@ def build_native_chart(
     xl_type = _CHART_TYPE_MAP.get(chart_type_key, XL_CHART_TYPE.COLUMN_CLUSTERED)
 
     data = CategoryChartData()
-    data.categories = [str(c) for c in chart_cfg.get("categories", [])]
-    series_list = chart_cfg.get("series", [])
+    data.categories = [str(c) for c in (chart_cfg.get("categories") or [])]
+    series_list = list(chart_cfg.get("series") or [])
+
+    def _safe_float(val: Any) -> Optional[float]:
+        if val is None or val == "":
+            return None
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return None
+
     for s in series_list:
-        data.add_series(str(s.get("name", "Series")), [float(v) for v in s.get("values", [])])
+        if not isinstance(s, dict):
+            continue
+        data.add_series(str(s.get("name") or "Series"), [_safe_float(v) for v in (s.get("values") or [])])
 
     graphic_frame = slide.shapes.add_chart(xl_type, Inches(x), Inches(y), Inches(w), Inches(h), data)
     graphic_frame.name = name

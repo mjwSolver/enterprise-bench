@@ -19,7 +19,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 from xml.dom import minidom
 import yaml
 
@@ -1529,10 +1529,10 @@ class DrawIOConverter:
         return svg_with_content
 
     def _build_node_style(self, node: DiagramNode) -> str:
-        icon_key = node.custom_style.get("icon") or node.custom_style.get("logo") or ""
+        icon_key = str(node.custom_style.get("icon") or node.custom_style.get("logo") or "")
         is_native_stencil = (
-            node.shape.startswith("mxgraph.")
-            or node.custom_style.get("shape", "").startswith("mxgraph.")
+            str(node.shape or "").startswith("mxgraph.")
+            or str(node.custom_style.get("shape") or "").startswith("mxgraph.")
             or icon_key.startswith("mxgraph.")
         )
 
@@ -2083,15 +2083,15 @@ class DiagramRenderer:
             pass
 
         try:
-            import ctypes.util, os, sys
+            import sys
             if sys.platform == "darwin" and not ctypes.util.find_library("cairo"):
                 for p in ("/opt/homebrew/lib", "/usr/local/lib"):
                     if os.path.exists(f"{p}/libcairo.2.dylib"):
                         orig_find = ctypes.util.find_library
-                        def _find_cairo(name):
+                        def _find_cairo(name, _p=p, _orig_find=orig_find):
                             if name in ("cairo", "cairo-2", "libcairo-2"):
-                                return f"{p}/libcairo.2.dylib"
-                            return orig_find(name)
+                                return f"{_p}/libcairo.2.dylib"
+                            return _orig_find(name)
                         ctypes.util.find_library = _find_cairo
                         break
 
@@ -2483,9 +2483,9 @@ class DrawIOProject:
                 return diagrams[idx]
 
         for diag in diagrams:
-            if diag.attrib.get("name", "").strip().lower() == target:
+            if str(diag.attrib.get("name") or "").strip().lower() == target:
                 return diag
-            if diag.attrib.get("id", "").strip().lower() == target:
+            if str(diag.attrib.get("id") or "").strip().lower() == target:
                 return diag
         return None
 
@@ -2744,8 +2744,10 @@ class DrawIOProject:
         project = cls(file_path=target_path)
 
         for p_data in pages_cfg:
-            p_name = p_data.get("name", "Untitled Page")
-            mermaid_code = p_data.get("mermaid", "").strip()
+            if not isinstance(p_data, dict):
+                continue
+            p_name = str(p_data.get("name") or "Untitled Page")
+            mermaid_code = str(p_data.get("mermaid") or "").strip()
             theme = p_data.get("theme", default_theme)
             font_size = float(p_data.get("font_size", default_font_size))
             node_icons = p_data.get("node_icons", None)

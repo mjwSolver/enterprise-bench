@@ -344,6 +344,8 @@ class WeeklyProgressDeckBuilder:
             raise FileNotFoundError(f"Deck configuration file not found: {p}")
         with open(p, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f)
+        if not isinstance(config, dict):
+            raise ValueError(f"Invalid weekly progress deck YAML specification in '{p}': expected a top-level mapping.")
 
         theme_name = theme_override or config.get("theme", "metrodata")
         return cls(theme=theme_name, config=config)
@@ -579,7 +581,7 @@ class WeeklyProgressDeckBuilder:
             tag_tf.vertical_anchor = MSO_ANCHOR.MIDDLE
             tag_tf.margin_left = tag_tf.margin_right = tag_tf.margin_top = tag_tf.margin_bottom = 0
             tag_p = tag_tf.paragraphs[0]
-            tag_p.text = c.get("tag", f"PILLAR {i+1:02d}").upper()
+            tag_p.text = str(c.get("tag") or f"PILLAR {i+1:02d}").upper()
             tag_p.font.name = self.theme.font_family_header
             tag_p.font.size = Pt(8.5)
             tag_p.font.bold = True
@@ -692,7 +694,7 @@ class WeeklyProgressDeckBuilder:
             tf_lbl.word_wrap = False
             tf_lbl.margin_left = tf_lbl.margin_right = tf_lbl.margin_top = tf_lbl.margin_bottom = 0
             lp = tf_lbl.paragraphs[0]
-            lp.text = k.get("label", "").upper()
+            lp.text = str(k.get("label") or "").upper()
             lp.font.name = self.theme.font_family_header
             lp.font.size = Pt(8.0)
             lp.font.bold = True

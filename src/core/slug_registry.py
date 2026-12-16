@@ -384,6 +384,9 @@ def load_engagement_context(path: Union[str, Path]) -> EngagementContext:
     else:
         data = json.loads(text)
 
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid engagement context in '{p}': expected a mapping, got {type(data).__name__}.")
+
     return EngagementContext(**data)
 
 

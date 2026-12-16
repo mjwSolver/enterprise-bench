@@ -30,12 +30,16 @@ def lecture_compile(
     """Compile a declarative lecture YAML spec into a `.pptx` deck."""
     from src.ppt_engine.lecture.compiler import compile_lecture_spec
 
-    out_path, report = compile_lecture_spec(
-        spec,
-        output_override=output,
-        brand_override=brand,
-        validate=not no_validate,
-    )
+    try:
+        out_path, report = compile_lecture_spec(
+            spec,
+            output_override=output,
+            brand_override=brand,
+            validate=not no_validate,
+        )
+    except Exception as exc:
+        rprint(f"[red]✗ Lecture compile failed:[/red] {exc}")
+        raise typer.Exit(code=1) from None
     rprint(f"[green]✓ Compiled lecture deck:[/green] [bold]{out_path}[/bold] ({out_path.stat().st_size / 1024:.1f} KB)")
     if report is not None:
         color = "green" if report.passed else "red"
@@ -58,9 +62,13 @@ def lecture_validate(
     from src.ppt_engine.lecture.validator import validate_lecture_presentation
     from src.ppt_engine.theme_engine import load_theme
 
-    resolved_theme = load_theme(theme)
-    resolved_brand = load_brand_pack(brand) if brand else None
-    report = validate_lecture_presentation(pptx, theme=resolved_theme, brand=resolved_brand)
+    try:
+        resolved_theme = load_theme(theme)
+        resolved_brand = load_brand_pack(brand) if brand else None
+        report = validate_lecture_presentation(pptx, theme=resolved_theme, brand=resolved_brand)
+    except Exception as exc:
+        rprint(f"[red]✗ Lecture validation failed:[/red] {exc}")
+        raise typer.Exit(code=1) from None
     color = "green" if report.passed else "red"
     rprint(f"[{color}]{report.summary()}[/{color}]")
     for issue in report.issues:
@@ -80,12 +88,16 @@ def lecture_ingest_pptx(
     """Heuristically ingest an existing `.pptx` deck into a structured, editable Lecture Bench YAML spec."""
     from src.ppt_engine.lecture.ingestor import ingest_pptx_to_yaml
 
-    yaml_path, summary = ingest_pptx_to_yaml(
-        pptx,
-        output_yaml=output,
-        theme=theme,
-        brand_pack=brand,
-    )
+    try:
+        yaml_path, summary = ingest_pptx_to_yaml(
+            pptx,
+            output_yaml=output,
+            theme=theme,
+            brand_pack=brand,
+        )
+    except Exception as exc:
+        rprint(f"[red]✗ Lecture ingest failed:[/red] {exc}")
+        raise typer.Exit(code=1) from None
     rprint(f"[green]✓ Ingested PPTX draft:[/green] [bold]{yaml_path}[/bold]")
     rprint(
         f"  Slides: {summary['slide_count']}  |  "
@@ -106,10 +118,14 @@ def lecture_export_zip(
     """Package a standalone, zero-GitHub, version-stamped portable Lecture Bench ZIP."""
     from src.ppt_engine.lecture.exporter import export_portable_zip
 
-    zip_path = export_portable_zip(
-        output_dir=output_dir,
-        version=version,
-        brand_dir=brand_dir,
-        theme_yaml=theme,
-    )
+    try:
+        zip_path = export_portable_zip(
+            output_dir=output_dir,
+            version=version,
+            brand_dir=brand_dir,
+            theme_yaml=theme,
+        )
+    except Exception as exc:
+        rprint(f"[red]✗ Lecture export-zip failed:[/red] {exc}")
+        raise typer.Exit(code=1) from None
     rprint(f"[green]✓ Exported portable Lecture Bench ZIP:[/green] [bold]{zip_path}[/bold] ({zip_path.stat().st_size / 1024:.1f} KB)")

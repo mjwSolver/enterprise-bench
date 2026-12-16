@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml import parse_xml
 from pptx.util import Inches, Pt
@@ -2174,8 +2174,8 @@ def build_comparative_forecast_columns_slide(
     max_bottom_in = 6.16 if callout else (6.52 if footnote else 6.82)
 
     all_vals = [float(pt.get("value", 0)) for c in cols for pt in (c.get("points") or [])]
-    global_max = max(all_vals, 100.0) or 100.0
-    global_min = min(all_vals, 0.0)
+    global_max = max(all_vals, default=100.0) or 100.0
+    global_min = min(all_vals, default=0.0)
 
     for idx, col in enumerate(cols):
         cx_in = left_margin_in + idx * (col_w_in + gap_in)

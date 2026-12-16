@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Dict, List, Set
+from typing import Dict, List, Set, Tuple
 from src.core.pii.handlers.base import BaseFormatHandler
 from src.core.pii.models import SanitizeResult, TextNode
 

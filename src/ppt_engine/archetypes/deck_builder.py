@@ -719,7 +719,6 @@ class ConsultingDeckBuilder:
         accurately reflects the total slide count across the entire deck.
         Preserves existing font styling, size, boldness, and color.
         """
-        import re
         total_slides = len(self.prs.slides)
         for s_idx, slide in enumerate(self.prs.slides, start=1):
             for shape in slide.shapes:

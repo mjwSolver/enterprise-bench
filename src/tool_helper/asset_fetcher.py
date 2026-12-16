@@ -112,7 +112,7 @@ class AssetFetcher:
         )
 
         with urllib.request.urlopen(req, timeout=10.0) as resp:
-            content_type = resp.headers.get("Content-Type", "").lower()
+            content_type = str(resp.headers.get("Content-Type") or "").lower()
             raw_bytes = resp.read()
 
         # Handle embedded base64 PNG inside SVG

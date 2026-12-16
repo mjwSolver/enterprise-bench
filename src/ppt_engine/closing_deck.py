@@ -157,7 +157,6 @@ def _add_bullet_paragraph(
     and native bullet formatting for clean alignment across native and headless renderers.
     """
     from pptx.oxml.xmlchemy import OxmlElement
-    from pptx.oxml.ns import qn
 
     p = tf.add_paragraph()
     clean_text = text.lstrip("•\t -*").strip()
@@ -229,6 +228,8 @@ class ClosingDeckBuilder:
             raise FileNotFoundError(f"Deck configuration file not found: {p}")
         with open(p, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f)
+        if not isinstance(config, dict):
+            raise ValueError(f"Invalid closing deck YAML specification in '{p}': expected a top-level mapping.")
 
         theme_name = theme_override or config.get("theme", "metrodata")
         return cls(theme=theme_name, config=config)
@@ -604,7 +605,7 @@ class ClosingDeckBuilder:
 
             if p.get("phase"):
                 p_phase = tf.add_paragraph()
-                p_phase.text = p.get("phase", "").upper()
+                p_phase.text = str(p.get("phase") or "").upper()
                 p_phase.font.name = self.theme.font_family
                 p_phase.font.size = Pt(11.0)
                 p_phase.font.bold = True
@@ -796,7 +797,7 @@ class ClosingDeckBuilder:
             p_ct.font.color.rgb = self.theme.get_rgb("primary")
 
             p_cc = tf_ch.add_paragraph()
-            p_cc.text = cat.get("count", "").upper()
+            p_cc.text = str(cat.get("count") if cat.get("count") is not None else "").upper()
             p_cc.font.name = self.theme.font_family
             p_cc.font.size = Pt(11.0)
             p_cc.font.bold = True
@@ -1361,7 +1362,7 @@ class ClosingDeckBuilder:
 
             if p.get("subtitle"):
                 p_s = tf.add_paragraph()
-                p_s.text = p.get("subtitle", "").upper()
+                p_s.text = str(p.get("subtitle") or "").upper()
                 p_s.font.name = self.theme.font_family
                 p_s.font.size = Pt(11.0)
                 p_s.font.bold = True
@@ -1851,7 +1852,7 @@ class ClosingDeckBuilder:
 
             if dl.get("subtitle"):
                 p_s = tf.add_paragraph()
-                p_s.text = dl.get("subtitle", "").upper()
+                p_s.text = str(dl.get("subtitle") or "").upper()
                 p_s.font.name = self.theme.font_family
                 p_s.font.size = Pt(11.0)
                 p_s.font.bold = True
@@ -2197,7 +2198,6 @@ class ClosingDeckBuilder:
             self.build_thank_you()
 
         # Enforce flat consulting vector geometry: purge theme drop shadows across all shapes
-        from src.ppt_engine.theme_engine import strip_shape_shadows
         for s in self.prs.slides:
             for sh in s.shapes:
                 strip_shape_shadows(sh)

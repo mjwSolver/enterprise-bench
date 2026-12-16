@@ -20,7 +20,7 @@ def parse_diagram_uri(uri: str) -> Tuple[Optional[Path], Optional[str]]:
       - 'presets/diagrams/fsd.yaml#Sales Dataflow' -> (Path('...fsd.yaml'), 'Sales Dataflow')
       - 'path/to/project.drawio#0' -> (Path('path/to/project.drawio'), '0')
     """
-    if "#" not in uri:
+    if not isinstance(uri, str) or "#" not in uri:
         return None, None
 
     file_part, page_part = uri.split("#", 1)
@@ -91,7 +91,8 @@ def resolve_diagram_uri(
             return None
 
         pages_cfg = raw.get("pages", []) if isinstance(raw, dict) else []
-        default_theme = raw.get("default_theme", raw.get("project", {}).get("theme", "modern_consulting")) if isinstance(raw, dict) else "modern_consulting"
+        project_cfg = raw.get("project") if isinstance(raw, dict) and isinstance(raw.get("project"), dict) else {}
+        default_theme = raw.get("default_theme", project_cfg.get("theme", "modern_consulting")) if isinstance(raw, dict) else "modern_consulting"
         default_font_size = float(raw.get("default_font_size", 18.0)) if isinstance(raw, dict) else 18.0
 
         # Match page by name or index
@@ -102,7 +103,7 @@ def resolve_diagram_uri(
             else:
                 for item in pages_cfg:
                     if isinstance(item, dict):
-                        pname = item.get("name", "")
+                        pname = str(item.get("name") or "")
                         if pname == page_ref or pname.lower() == page_ref.lower():
                             page_data = item
                             break

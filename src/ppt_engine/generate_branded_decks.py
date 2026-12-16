@@ -57,7 +57,10 @@ class ThemeConfig:
             raise FileNotFoundError(f"Theme file not found: {self.yaml_path}")
 
         with open(self.yaml_path, "r", encoding="utf-8") as f:
-            self.data = yaml.safe_load(f)
+            loaded = yaml.safe_load(f)
+        if not isinstance(loaded, dict):
+            raise ValueError(f"Invalid theme YAML in '{self.yaml_path}': expected a top-level mapping.")
+        self.data = loaded
 
         pal = self.data.get("palette", {})
         self.canvas_bg = self._hex_to_rgb(pal.get("canvas_bg", "#F8FAFC"))

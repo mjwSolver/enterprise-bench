@@ -772,7 +772,7 @@ class Tier1GeometricLinter:
                         element_id=f"{b1_id}_vs_{b2_id}",
                         description=f"Standalone badges '{b1_id}' and '{b2_id}' physically overlap by {ox:.1f}px x {oy:.1f}px.",
                         suggested_fix=f"Separate badges '{b1_id}' and '{b2_id}' to maintain clearance.",
-                        coords=(min(b1_box.x, b2_box.x), min(b1_box.y, b2_box.y), max(b1_box.x2, b2_box.x2) - min(b1_box.x, b2.x), max(b1_box.y2, b2_box.y2) - min(b1_box.y, b2.y)),
+                        coords=(min(b1_box.x, b2_box.x), min(b1_box.y, b2_box.y), max(b1_box.x2, b2_box.x2) - min(b1_box.x, b2_box.x), max(b1_box.y2, b2_box.y2) - min(b1_box.y, b2_box.y)),
                     ))
 
         return issues

@@ -1617,9 +1617,11 @@ class ReferenceDeckBuilder:
         p = Path(yaml_path)
         with open(p, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
+        if not isinstance(data, dict):
+            raise ValueError(f"Invalid reference deck YAML specification in '{p}': expected a top-level mapping.")
 
-        theme_name = theme_override or data.get("theme", "metrodata")
-        locale_name = (locale_override or data.get("locale", "en")).lower()
+        theme_name = theme_override or data.get("theme") or "metrodata"
+        locale_name = str(locale_override or data.get("locale") or "en").lower()
         builder = cls(theme=theme_name, locale=locale_name)
         loc = builder.loc_engine
 

@@ -176,8 +176,10 @@ class PitchDeckBuilder:
         p = Path(yaml_path)
         with open(p, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
+        if not isinstance(data, dict):
+            raise ValueError(f"Invalid pitch deck YAML specification in '{p}': expected a top-level mapping.")
 
-        theme_name = theme_override or (data.get("theme") if isinstance(data, dict) else "metrodata") or "metrodata"
+        theme_name = theme_override or data.get("theme") or "metrodata"
         builder = cls(theme=theme_name, config_dict=data)
         builder.spec_path = p
         return builder
@@ -278,7 +280,7 @@ class PitchDeckBuilder:
                 action_title=cfg.get("title", "Agenda"),
                 subtitle=cfg.get("subtitle"),
                 items=items if items else None,
-                columns=int(cfg.get("columns", 2)),
+                columns=max(1, int(cfg.get("columns") or 2)),
                 current_idx=idx,
                 total_slides=total,
                 notice=self.notice,
@@ -373,7 +375,7 @@ class PitchDeckBuilder:
                 action_title=cfg.get("title", "Capability Overview"),
                 subtitle=cfg.get("subtitle"),
                 items=items if items else None,
-                columns=int(cfg["columns"]) if cfg.get("columns") is not None else None,
+                columns=max(1, int(cfg["columns"])) if isinstance(cfg.get("columns"), (int, float, str)) else None,
                 takeaway=cfg.get("takeaway"),
                 show_top_stripes=bool(cfg.get("show_top_stripes", False)),
                 current_idx=idx,
@@ -401,7 +403,7 @@ class PitchDeckBuilder:
                 action_title=cfg.get("title", "Technology Stack Overview"),
                 subtitle=cfg.get("subtitle"),
                 items=items if items else None,
-                columns=int(cfg.get("columns", 4)),
+                columns=max(1, int(cfg.get("columns") or 4)),
                 show_top_stripes=bool(cfg.get("show_top_stripes", False)),
                 current_idx=idx,
                 total_slides=total,
@@ -512,7 +514,7 @@ class PitchDeckBuilder:
                 branch=cfg.get("branch"),
                 caption=cfg.get("caption"),
                 cards=cfg.get("cards") or cfg.get("items"),
-                columns=int(cfg.get("columns", 3)),
+                columns=max(1, int(cfg.get("columns") or 3)),
                 show_numbers=bool(cfg.get("show_numbers", False)),
                 show_top_stripes=bool(cfg.get("show_top_stripes", False)),
                 split=cfg.get("split"),

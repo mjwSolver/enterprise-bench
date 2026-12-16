@@ -907,7 +907,7 @@ def build_dense_workstream_runbook_slide(
         (runbook_data.client_actions, col2_x, row2_y, "warning", RGBColor(217, 119, 6)),
     ]
 
-    for q_data, q_x, q_y, accent_key, stripe_rgb in quadrants:
+    for idx, (q_data, q_x, q_y, accent_key, stripe_rgb) in enumerate(quadrants):
         if not q_data:
             continue
         # Strict sharp rectangle geometry for containers with top stripes

@@ -9,7 +9,7 @@ Tier 2 adversarial visual QA.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Any, List, Optional, Tuple
 
 import typer
 from rich import print as rprint

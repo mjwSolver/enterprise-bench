@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import yaml
 from rich.console import Console
@@ -1073,14 +1073,14 @@ def lint_presentation_spec(
         # ---------------------------------------------------------------------
         # Rule LINT006: Redundant Card Badging / Floating Caption Pills
         # ---------------------------------------------------------------------
-        def _flag_floating_card_badge(container: Dict[str, Any], label: str) -> None:
+        def _flag_floating_card_badge(container: Dict[str, Any], label: str, _idx: int = idx, _arch: str = arch) -> None:
             bad_val = container.get("badge") or container.get("metric_badge")
             if bad_val:
                 report.add_issue(
                     rule_id="LINT006_CARD_BADGE_CRUTCH",
                     severity="WARNING",
-                    slide_idx=idx,
-                    archetype=arch,
+                    slide_idx=_idx,
+                    archetype=_arch,
                     message=f"Floating caption badge '{bad_val}' on {label} is deprecated and ignored by the renderer.",
                     suggestion="Remove decorative corner badge/metric_badge fields; convey priority or status directly in the card title or accent_key.",
                 )
@@ -1092,25 +1092,25 @@ def lint_presentation_spec(
             if isinstance(itm, dict):
                 _flag_floating_card_badge(itm, f"card {item_idx + 1}")
 
-        def _lint_pane_recursive(pane: Dict[str, Any], label_prefix: str) -> None:
-            _flag_floating_card_badge(pane, label_prefix)
+        def _lint_pane_recursive(pane: Dict[str, Any], label_prefix: str, _idx: int = idx, _arch: str = arch) -> None:
+            _flag_floating_card_badge(pane, label_prefix, _idx=_idx, _arch=_arch)
             w_type = str(pane.get("widget", "")).lower().strip()
             if w_type in ("hero_kpi", "hero_stat", "kpi", "kpi_block"):
                 if not (pane.get("stat") or pane.get("hero_stat")) or not (pane.get("stat_label") or pane.get("label")):
                     report.add_issue(
                         rule_id="LINT009_EMPIRICAL_KPI",
                         severity="ERROR",
-                        slide_idx=idx,
-                        archetype=arch,
+                        slide_idx=_idx,
+                        archetype=_arch,
                         message=f"hero_kpi widget on {label_prefix} is missing required 'stat' or 'stat_label'.",
                         suggestion="Provide explicit verified 'stat' and 'stat_label' values instead of relying on fallbacks.",
                     )
             for item_idx, itm in enumerate(pane.get("items") or pane.get("cards") or []):
                 if isinstance(itm, dict):
-                    _flag_floating_card_badge(itm, f"{label_prefix} card {item_idx + 1}")
+                    _flag_floating_card_badge(itm, f"{label_prefix} card {item_idx + 1}", _idx=_idx, _arch=_arch)
             for sub_idx, sub_pane in enumerate(pane.get("panes") or pane.get("rows") or pane.get("children") or []):
                 if isinstance(sub_pane, dict):
-                    _lint_pane_recursive(sub_pane, f"{label_prefix}.{sub_idx + 1}")
+                    _lint_pane_recursive(sub_pane, f"{label_prefix}.{sub_idx + 1}", _idx=_idx, _arch=_arch)
 
         for pane_idx, pane in enumerate(slide.get("panes") or slide.get("rows") or []):
             if isinstance(pane, dict):

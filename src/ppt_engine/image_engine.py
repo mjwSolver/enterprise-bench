@@ -17,7 +17,7 @@ from typing import Optional, Union, Tuple, List, Dict, Any
 from io import BytesIO
 
 import requests
-from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageFont
 
 from .icon_engine import normalize_color
 
@@ -85,13 +85,13 @@ class ImageEngine:
                     if not imageinfo:
                         continue
                     info = imageinfo[0]
-                    mime = info.get("mime", "").lower()
+                    mime = str(info.get("mime") or "").lower()
                     if mime not in ["image/jpeg", "image/png", "image/webp"]:
                         continue
 
                     # Pick thumburl if available for faster slide fitting, else original url
                     img_url = info.get("thumburl") or info.get("url")
-                    title = page.get("title", "").replace("File:", "").split(".")[0].replace("_", " ")
+                    title = str(page.get("title") or "").replace("File:", "").split(".")[0].replace("_", " ")
 
                     ext = info.get("extmetadata", {})
                     author = ext.get("Artist", {}).get("value", "Wikimedia Commons")
@@ -418,10 +418,9 @@ def apply_rounded_corners(
     # Downsample mask with high-quality filter
     mask = mask.resize((w, h), Image.Resampling.LANCZOS)
 
-    # Composite mask onto alpha channel
-    r, g, b, a = img.split()
-    final_alpha = ImageMath_eval_alpha(a, mask) if hasattr(Image, "ImageMath") else ImageOps.colorize(mask, (0, 0, 0), (255, 255, 255)).convert("L")
-    img.putalpha(mask)
+    # Composite mask onto alpha channel without clobbering existing transparency
+    _, _, _, a = img.split()
+    img.putalpha(ImageChops.multiply(a, mask))
 
     return img
 
@@ -689,14 +688,14 @@ def substitute_presentation_images(
 
     count = 0
     for slide in target_slides:
-        def _walk_shapes(shapes):
+        def _walk_shapes(shapes, target_slide=slide):
             nonlocal count
             for shape in shapes:
                 if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-                    if replace_slide_picture_shape(slide, shape, new_image_path, preserve_aspect_ratio):
+                    if replace_slide_picture_shape(target_slide, shape, new_image_path, preserve_aspect_ratio):
                         count += 1
                 elif shape.shape_type == MSO_SHAPE_TYPE.GROUP:
-                    _walk_shapes(shape.shapes)
+                    _walk_shapes(shape.shapes, target_slide=target_slide)
 
         _walk_shapes(slide.shapes)
 

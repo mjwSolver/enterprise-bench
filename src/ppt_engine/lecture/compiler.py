@@ -51,7 +51,15 @@ def compile_lecture_spec(
 ) -> Tuple[Path, Optional[LectureValidationReport]]:
     """Compile a declarative lecture YAML spec into a `.pptx` and optionally run preflight QA."""
     spec_file = Path(spec_path).resolve()
-    data: Dict[str, Any] = yaml.safe_load(spec_file.read_text(encoding="utf-8")) or {}
+    try:
+        loaded = yaml.safe_load(spec_file.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Malformed YAML in lecture spec '{spec_file}': {exc}") from exc
+    if not isinstance(loaded, dict):
+        raise ValueError(
+            f"Invalid lecture YAML spec '{spec_file}': expected a top-level mapping, got {type(loaded).__name__}."
+        )
+    data: Dict[str, Any] = loaded
     spec_dir = spec_file.parent
 
     # Resolve Brand Pack (override > spec.brand > spec.brand_pack > inline spec.branding)
@@ -64,14 +72,22 @@ def compile_lecture_spec(
     search_dirs: List[Path] = [spec_dir, brand.base_dir, Path.cwd().resolve()]
     theme = _resolve_theme(data.get("theme", "blue_lecture"), search_dirs)
 
+    raw_slides_val = data.get("slides")
+    if not isinstance(raw_slides_val, list) or len(raw_slides_val) == 0:
+        raise ValueError(f"Lecture YAML spec '{spec_file}' contains no slides (expected non-empty 'slides' list).")
+    raw_slides: List[Dict[str, Any]] = list(raw_slides_val)
+
     prs = create_lecture_presentation(brand)
 
-    raw_slides: List[Dict[str, Any]] = list(data.get("slides", []))
     auto_dividers = bool(data.get("auto_dividers", False))
     last_tracker: Optional[str] = None
     module_counter = 0
 
-    for slide_spec in raw_slides:
+    for slide_idx, slide_spec in enumerate(raw_slides, start=1):
+        if not isinstance(slide_spec, dict):
+            raise ValueError(
+                f"Lecture YAML spec '{spec_file}' slide #{slide_idx} must be a mapping, got {type(slide_spec).__name__}."
+            )
         archetype = slide_spec.get("archetype")
         if archetype not in LECTURE_ARCHETYPES:
             raise ValueError(

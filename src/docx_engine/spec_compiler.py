@@ -1010,7 +1010,10 @@ def compile_markdown_to_docx(
     if raw_content.startswith("---"):
         parts = raw_content.split("---", 2)
         if len(parts) >= 3:
-            fm = yaml.safe_load(parts[1]) or {}
+            try:
+                fm = yaml.safe_load(parts[1]) or {}
+            except yaml.YAMLError as exc:
+                raise ValueError(f"Malformed YAML frontmatter in '{md_p}': {exc}") from exc
             if isinstance(fm, dict):
                 _apply_frontmatter_to_metadata(extracted_meta, fm)
                 if "theme" in fm and fm["theme"] and theme == "metrodata":

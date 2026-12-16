@@ -1334,9 +1334,13 @@ def build_crisp_dm_gate_slide(
         ]
 
     n_phases = len(crisp_phases)
-    active_idx = 2
+    if n_phases == 0:
+        add_slide_footer(slide, theme, current_idx=current_idx, total_slides=total_slides, notice=notice)
+        return slide
+
+    active_idx = min(2, n_phases - 1)
     for p_i, p_obj in enumerate(crisp_phases):
-        if p_obj.get("highlight", False) or "ACTIVE" in p_obj.get("status", "").upper():
+        if p_obj.get("highlight", False) or "ACTIVE" in str(p_obj.get("status") or "").upper():
             active_idx = p_i
             break
 
@@ -1760,6 +1764,10 @@ def build_medallion_tiers_slide(
                 "excluded_note": "Physical RBAC Lock: Target role denies SELECT on all Gold marts and schemas.",
             },
         ]
+
+    if not tiers:
+        add_slide_footer(slide, theme, current_idx=current_idx, total_slides=total_slides, notice=notice)
+        return slide
 
     band_top = Inches(1.80)
     band_gap = Inches(0.14)
