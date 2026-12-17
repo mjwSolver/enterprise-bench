@@ -93,3 +93,54 @@
 | `CR_Scoping_and_Mandays_Template.xlsx` | `XLSX` | 255.4 KB | **Change Request Effort & Manday Scoping:** Detailed spreadsheet breaking down manday requirements for specific scope additions (e.g. Inventory Aging UI extension). |
 | `Perjanjian_Kerjasama_PKS_Template.docx` | `DOCX` | 743.5 KB | **Master Service Agreement (PKS):** Full bilateral legal contract defining service deliverables, intellectual property terms, payment schedules, warranties, and liability clauses. |
 | `Resource_Leave_Schedule_Template.xlsx` | `XLSX` | 7.9 KB | **Consulting Team Availability & Holiday Schedule:** Team calendar tracking resource leaves and public holidays across delivery sprint cycles. |
+
+---
+
+## Project: `Enterprise_Data_Platform_Pack`
+*Project-Neutral Expansion Pack: Pre-Engagement Legal (NDA), 4-Tranche BAST, Cloud Infra HLD/LLD, RBAC Governance & AI/ML UAT (21 Sanitized Assets across 5 Lifecycle Phases)*
+
+### Phase: 01 Presales (`01_presales/`)
+
+| File Name | Format | Size | Internal Content & Functional Purpose (Sanitized Template) |
+| :--- | :--- | :--- | :--- |
+| `Post_Project_Concern_QA_Memo_Template.docx` | `DOCX` | 326.6 KB | **Post-Project Concern & Q&A Rebuttal Memo:** Structured presales response document addressing client post-deployment operational, licensing, and handover concerns. |
+
+### Phase: 02 Initiating (`02_initiating/`)
+
+| File Name | Format | Size | Internal Content & Functional Purpose (Sanitized Template) |
+| :--- | :--- | :--- | :--- |
+| `Project_Charter_Executive_Summary_Template.pptx` | `PPTX` | 2194.6 KB | **Project Charter Executive Summary Deck:** Slide-format executive condensation of the Project Charter for Steering Committee alignment and kick-off sign-off. |
+| `Access_Provisioning_List_Template.xlsx` | `XLSX` | 13.5 KB | **Access Provisioning & Onboarding Register:** Operational tracker managing VPN, cloud console, repository, and environment access requests across delivery teams. |
+
+### Phase: 03 Planning & Design (`03_planning/`)
+
+| File Name | Format | Size | Internal Content & Functional Purpose (Sanitized Template) |
+| :--- | :--- | :--- | :--- |
+| `Discovery_Requirements_Elaborated_Template.xlsx` | `XLSX` | 34.4 KB | **Elaborated Discovery & Requirements Traceability Matrix:** Granular business requirement ledger linking discovery notes, data sources, KPIs, and scope priority. |
+| `Infra_HLD_Cloud_Template.docx` | `DOCX` | 273.0 KB | **Cloud Infrastructure High-Level Design (HLD):** Architectural blueprint covering cloud landing zone, VPC/network topology, security perimeter, and integration tiers. |
+| `Infra_LLD_Cloud_Template.docx` | `DOCX` | 6352.4 KB | **Cloud Infrastructure Low-Level Design (LLD):** Detailed infrastructure implementation specification covering subnets, routing, IAM policies, and component configurations. |
+| `Vendor_FSD_Review_Recommendations_Template.docx` | `DOCX` | 88.3 KB | **Vendor / Peer Architecture Review Memo:** Structured technical feedback and best-practice recommendations issued against a draft FSD prior to baseline lock. |
+| `RBAC_User_Matrix_Template.xlsx` | `XLSX` | 103.9 KB | **RBAC Role & User Access Matrix:** Granular role-based access control workbook mapping personas, functional roles, database/schema privileges, and approval owners. |
+| `RBAC_Governance_Deck_Template.pptx` | `PPTX` | 140.1 KB | **RBAC Governance Presentation Deck:** Executive and technical walkthrough deck illustrating role hierarchy, least-privilege design, and data masking policies. |
+| `Cloud_Roles_Access_Assessment_Template.xlsx` | `XLSX` | 15.1 KB | **Cloud Roles & Access Assessment Workbook:** Discovery questionnaire and baseline audit sheet evaluating existing cloud roles, SSO integration, and access controls. |
+| `Data_Platform_Naming_Convention_Template.xlsx` | `XLSX` | 14.0 KB | **Data Platform Naming Standards:** Authoritative naming convention reference for databases, schemas, medallion layers, pipelines, roles, and compute warehouses. |
+| `Source_Connection_Register_Template.xlsx` | `XLSX` | 11.2 KB | **Source System Connection Register:** Standardized intake sheet cataloging source database types, connectivity methods, sync cadences, and network prerequisites. |
+
+### Phase: 04 Executing & Verification (`04_executing/`)
+
+| File Name | Format | Size | Internal Content & Functional Purpose (Sanitized Template) |
+| :--- | :--- | :--- | :--- |
+| `Unit_Testing_Analytics_App_Template.docx` | `DOCX` | 57.0 KB | **Analytics Application Unit Testing Template:** Structured developer unit test log covering container/dashboard components, query validation, and edge cases. |
+| `UAT_AI_ML_Use_Case_Template.docx` | `DOCX` | 1685.9 KB | **AI/ML Use Case UAT Protocol:** Acceptance testing specification tailored for ML/AI deliverables covering model behavior, business guardrails, and user sign-off. |
+| `Unit_Test_and_UAT_Master_Template.docx` | `DOCX` | 59978.8 KB | **Consolidated Unit Test & UAT Master Pack:** End-to-end verification template combining unit test evidence layouts and formal business UAT sign-off matrices. |
+
+### Phase: 07 Internal Legal Contracts (`07_internal_legal_contracts/`)
+
+| File Name | Format | Size | Internal Content & Functional Purpose (Sanitized Template) |
+| :--- | :--- | :--- | :--- |
+| `NDA_Mutual_Template.docx` | `DOCX` | 50.0 KB | **Mutual Non-Disclosure Agreement (NDA):** Bilateral confidentiality agreement governing pre-engagement data discovery, proprietary architectures, and sample datasets. |
+| `NDA_Executive_Summary_Template.docx` | `DOCX` | 38.9 KB | **1-Page NDA Executive Summary:** Plain-language legal briefing summarizing confidentiality obligations, permitted disclosures, term duration, and risk clauses for delivery leads. |
+| `BAST_Milestone_1_Kickoff_Template.docx` | `DOCX` | 66.2 KB | **BAST Tranche 1 — After Kick-Off:** Legal milestone certificate acknowledging formal project kick-off, governance baseline, and Project Charter approval. |
+| `BAST_Milestone_2_Blueprint_Design_Template.docx` | `DOCX` | 66.3 KB | **BAST Tranche 2 — After Blueprint & Architecture Design:** Legal milestone certificate confirming approval of FSD, Infrastructure HLD/LLD, and target architecture. |
+| `BAST_Milestone_3_Data_Foundation_Template.docx` | `DOCX` | 77.5 KB | **BAST Tranche 3 — After Data Foundation:** Legal milestone certificate confirming completion of medallion data platform build, ingestion pipelines, and RBAC setup. |
+| `BAST_Milestone_4_Use_Case_Delivery_Template.docx` | `DOCX` | 77.4 KB | **BAST Tranche 4 — After Use Case Development:** Final tranche handover certificate confirming BI/AI use case completion, UAT acceptance, and go-live readiness. |

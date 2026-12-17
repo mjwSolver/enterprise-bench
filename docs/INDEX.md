@@ -10,7 +10,7 @@
 | [`FEATURE_BACKLOG.md`](../FEATURE_BACKLOG.md) | Active backlog pointer |
 | [`AGENTS.md`](../AGENTS.md) | Repository operating guardrails and 3-Lane Routing Triad |
 | [`README.md`](../README.md) | Quickstart, CLI overview, and folder ownership table |
-| [`CATALOG.md`](../CATALOG.md) & [`LIFECYCLE.md`](../LIFECYCLE.md) | Master 38-template catalog & delivery stage-gate lifecycle |
+| [`CATALOG.md`](../CATALOG.md) & [`LIFECYCLE.md`](../LIFECYCLE.md) | Master 59-template catalog & delivery stage-gate lifecycle |
 
 ## 2. Subsystem Registries (`docs/`)
 | Registry / File | Contents |

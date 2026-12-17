@@ -40,7 +40,14 @@ flowchart TD
 | `01_presales/Cloud_Sizing_Calculator_Template.xlsx` | XLSX | Sizing model calculating credit consumption, warehouse tiers, and annual cloud infrastructure TCO. | Cloud Enterprise Architect |
 | `01_presales/Timeline_and_Mandays_Estimate_Template.xlsx` | XLSX | Cost & manday estimation modeling required engineering roles, billing rates, and delivery phases. | Practice Lead / Bid Manager |
 | `01_presales/Account_POC_Scope_Template.docx` | DOCX | Pre-sales technical agreement detailing trial data boundaries, success criteria, and sign-off prerequisites. | Lead Technical Consultant |
+| `01_presales/Post_Project_Concern_QA_Memo_Template.docx` | DOCX | Structured rebuttal memo addressing client post-deployment operational, support, and handover concerns. | Solution Architect / Bid Lead |
+| `07_internal_legal_contracts/NDA_Mutual_Template.docx` | DOCX | **PRE-DISCOVERY LEGAL GATE:** Bilateral Non-Disclosure Agreement required before sharing sample data or proprietary schemas. | Legal Counsel / Account Lead |
+| `07_internal_legal_contracts/NDA_Executive_Summary_Template.docx` | DOCX | 1-page executive summary of NDA obligations, retention rules, and permitted disclosures for delivery leads. | Legal Counsel / PM |
 | `07_internal_legal_contracts/Perjanjian_Kerjasama_PKS_Template.docx` | DOCX | Bilateral Master Service Agreement (PKS) defining intellectual property, legal terms, and payment milestones. | Legal Counsel / Division Head |
+
+#### Stage 0 Legal Gate Rule:
+> [!IMPORTANT]
+> **NDA Precedes Sample Data Intake:** `NDA_Mutual_Template.docx` (accompanied by `NDA_Executive_Summary_Template.docx` for delivery teams) must be executed before ingesting client sample datasets or production metadata during Presales Discovery. `Perjanjian_Kerjasama_PKS_Template.docx` gates entry into Stage 1.
 
 #### Files Prohibited in Stage 0 (What SHOULD NOT Be Here Yet):
 - `Project_Charter`, `PMP`, `FSD`, `TSD`, `SIT/UAT Scripts`, `BAST Handover Certificates`.
@@ -57,6 +64,9 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | `02_initiating/1.1_Kick-off_Material_Template.pptx` | PPTX | Official slide deck presented during the Kick-Off Meeting (16 Dec 2025) detailing vision and ground rules. | Project Manager (Presented to Steering) |
 | `02_initiating/1.2_Project_Charter_Template.docx` | DOCX | Foundational governance charter authorizing the project, defining scope boundaries, and naming sponsors. | Project Manager / Project Sponsor |
+| `02_initiating/Project_Charter_Executive_Summary_Template.pptx` | PPTX | Slide-format executive condensation of the Project Charter for Steering Committee alignment. | Project Manager |
+| `02_initiating/Access_Provisioning_List_Template.xlsx` | XLSX | Operational access tracker managing VPN, cloud console, and repository onboarding for delivery teams. | PMO / Cloud Admin |
+| `07_internal_legal_contracts/BAST_Milestone_1_Kickoff_Template.docx` | DOCX | **4-TRANCHE BAST OPTION (TRANCHE 1):** Optional kick-off handover certificate for engagements billing on Initiation completion. | Client Sponsor & PM |
 | `02_initiating/Project_Org_Structure_Template.pptx` | PPTX | Governance chart defining reporting lines, steering committee members, PMO leads, and sprint engineers. | Project Manager |
 | `02_initiating/1.3_Stakeholders_Register_Template.xlsx` | XLSX | Contact directory & RACI matrix logging client department officers, consultants, and communication matrix. | Project Management Office (PMO) |
 | `02_initiating/1.4.1_Project_Timeline_Baseline_Template.xlsx` | XLSX | Baseline project schedule Gantt mapping work breakdown structures across 104 planned delivery days. | Project Manager / Lead Planner |
@@ -79,7 +89,12 @@ flowchart TD
 | `03_planning/2.3_Functional_Specification_Document_FSD_Template.docx` | DOCX | Business functional requirement defining report logic (Balance Sheet, P&L, Inventory Aging), metrics, and wireframes. | Business Analyst / Functional Consultant |
 | `03_planning/FSD_Architecture_Diagrams_Template.drawio` | DRAWIO | Architecture schematics illustrating source extraction, Snowflake staging layers, and semantic models. | Solution Architect |
 | `04_executing/3.1_Technical_Specification_Document_TSD_Template.docx` | DOCX | **Finalized Evolution of FSD:** Technical implementation spec translating FSD requirements into DDLs, dbt models, and RBAC. | Lead Data Engineer / Architect |
-| `07_internal_legal_contracts/BAST_Milestone_1_Template.docx` | DOCX | **GATE 1 APPROVAL:** Official delivery certificate signed (26 Jan 2026) acknowledging completion of Design & Architecture. | Client Steering Committee & PM |
+| `03_planning/Discovery_Requirements_Elaborated_Template.xlsx` | XLSX | Elaborated requirements traceability matrix linking discovery findings, data sources, KPIs, and scope priority. | Business Analyst |
+| `03_planning/Infra_HLD_Cloud_Template.docx` & `Infra_LLD_Cloud_Template.docx` | DOCX | Dedicated Cloud Infrastructure HLD/LLD blueprints covering landing zones, VPC/VPN networking, and IAM topology. | Cloud Infrastructure Architect |
+| `03_planning/Vendor_FSD_Review_Recommendations_Template.docx` | DOCX | Formal vendor or peer architecture review memo logged against draft FSD prior to sign-off. | Principal Architect / Vendor SA |
+| `03_planning/RBAC_User_Matrix_Template.xlsx` & `RBAC_Governance_Deck_Template.pptx` | XLSX / PPTX | Granular RBAC privilege matrix, role assessment workbook, and governance presentation deck. | Data Governance / Security Lead |
+| `03_planning/Data_Platform_Naming_Convention_Template.xlsx` & `Source_Connection_Register_Template.xlsx` | XLSX | Platform engineering standards defining naming conventions and source system connection specs. | Lead Data Engineer |
+| `07_internal_legal_contracts/BAST_Milestone_1_Template.docx` | DOCX | **GATE 1 APPROVAL (2-Gate Model):** Official delivery certificate acknowledging completion of Design & Architecture (`BAST_Milestone_2_Blueprint_Design_Template.docx` in 4-tranche engagements). | Client Steering Committee & PM |
 
 #### Sequential Progression Rule within Stage 2:
 > [!IMPORTANT]
@@ -116,6 +131,9 @@ flowchart TD
 | `04_executing/3.4_Sosialisasi_UAT_Briefing_Template.pptx` | PPTX | Training slide deck orienting business end users on UAT guidelines, test execution, and logging defects. | Business Analyst / PM |
 | `04_executing/3.4_Timeline_UAT_Template.xlsx` | XLSX | Daily testing timetable tracking user test sessions and department sign-off checkpoints. | PMO / UAT Coordinator |
 | `04_executing/3.4_UAT_Scenario_Template.docx` | DOCX | Business test cases executed by client accounting/finance teams with formal pass/fail sign-offs. | Business Users / Department Leads |
+| `04_executing/Unit_Testing_Analytics_App_Template.docx` | DOCX | Developer unit testing log validating analytics apps, container services, and query logic prior to SIT/UAT. | Data / App Engineer |
+| `04_executing/UAT_AI_ML_Use_Case_Template.docx` | DOCX | AI/ML-specific UAT protocol validating model outputs, clinical/business guardrails, and user acceptance. | Data Scientist / Domain Lead |
+| `04_executing/Unit_Test_and_UAT_Master_Template.docx` | DOCX | Consolidated Unit Test and UAT master pack combining evidence layouts and formal business sign-off. | QA Lead / Business Users |
 | `04_executing/3.6_Defect_List_Template.xlsx` | XLSX | Centralized bug tracker logging severity (Critical to Low), steps to reproduce, and retest verification. | QA Lead / Dev Lead |
 
 #### Sequential Progression Rule within Stage 4:
@@ -175,11 +193,22 @@ Continuous Lifecycle Tracks:
 
 ---
 
+### BAST Tranche Patterns (2-Gate vs. 4-Tranche Commercial Models)
+`enterprise-bench` supports two contractual BAST cadences depending on the executed PKS payment schedule:
+
+| Tranche Pattern | Gate 1 (Initiation) | Gate 2 (Blueprint / Design) | Gate 3 (Data Foundation) | Gate 4 (Use Cases / Go-Live) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Standard 2-Gate Model** | *(Covered by Charter)* | `BAST_Milestone_1_Template.docx` | *(Bundled into Final)* | `BAST_Milestone_2_Final_Template.docx` |
+| **Enterprise 4-Tranche Model** | `BAST_Milestone_1_Kickoff_Template.docx` | `BAST_Milestone_2_Blueprint_Design_Template.docx` | `BAST_Milestone_3_Data_Foundation_Template.docx` | `BAST_Milestone_4_Use_Case_Delivery_Template.docx` |
+
+---
+
 ## 4. Stage-Gate Compliance Checklist for Agents & Humans
 
 When evaluating a project repository workspace at any given time, use this quick checklist to determine whether the workspace is compliant:
 
-- [ ] **If in Stage 1 (Initiating):** Ensure `Project_Charter` and `Kick-off_Material` exist. Confirm **no** `TSD` or `BAST` files exist yet.
+- [ ] **If in Stage 0 (Presales & Legal):** Confirm `NDA_Mutual` (and `NDA_Executive_Summary`) is executed before ingesting client sample data, and `Perjanjian_Kerjasama_PKS` is signed before entering Stage 1.
+- [ ] **If in Stage 1 (Initiating):** Ensure `Project_Charter` and `Kick-off_Material` exist. In 2-gate engagements, confirm **no** `TSD` or `BAST` files exist yet (in 4-tranche engagements, only `BAST_Milestone_1_Kickoff` is permitted).
 - [ ] **If in Stage 2 (Planning):** Ensure `FSD` is drafted and approved **prior** to finalizing `TSD`. Milestone 1 sign-off (`BAST_Milestone_1`) must exist before starting Stage 3.
 - [ ] **If in Stage 3 (Development):** Ensure sprint meetings have recorded `MoM` documents and RAID registers are updated. Confirm **no** UAT sign-off files exist.
 - [ ] **If in Stage 4 (Testing):** Verify `SIT` test results pass 100% of critical tests before launching `3.4_UAT_Scenario`. Verify all defects are logged in `3.6_Defect_List`.
