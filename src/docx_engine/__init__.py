@@ -34,6 +34,10 @@ from src.docx_engine.yaml_compiler import (
     YamlDocumentCompiler,
     compile_yaml_to_docx,
 )
+from src.docx_engine.yaml_extractor import (
+    ExtractionResult,
+    extract_docx_to_yaml,
+)
 
 __all__ = [
     "TemplateStamper",
@@ -57,5 +61,7 @@ __all__ = [
     "YamlDocumentSpec",
     "YamlDocumentCompiler",
     "compile_yaml_to_docx",
+    "ExtractionResult",
+    "extract_docx_to_yaml",
 ]
 

@@ -335,3 +335,39 @@ def compile_yaml_cli(
             f"[yellow]ℹ Rendered {len(missing_figs)} visual placeholder(s) for absent local evidence files:[/yellow] "
             + ", ".join(missing_figs)
         )
+
+
+@doc_app.command("extract-yaml")
+def extract_yaml_cli(
+    input_docx: str = typer.Argument(..., help="Path to existing .docx file to decompile into YAML"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output .yaml blueprint path (default: output/<stem>.yaml)"),
+    doc_type: Optional[str] = typer.Option(None, "--doc-type", help="Override auto-detected doc_type (legal_bast, legal_nda, legal_summary, test_plan, technical_spec)"),
+    no_images: bool = typer.Option(False, "--no-images", help="Emit figure path references without extracting binary images to disk"),
+) -> None:
+    """Reverse-decompile an existing Word (.docx) document into a clean, Git-trackable YAML blueprint + evidence folder."""
+    from src.docx_engine.yaml_extractor import extract_docx_to_yaml
+
+    in_p = Path(input_docx)
+    if not in_p.exists():
+        rprint(f"[red]Error:[/red] Word document not found: {input_docx}")
+        raise typer.Exit(code=1)
+
+    out_p = Path(output) if output else OUTPUT_DIR / f"{in_p.stem}.yaml"
+
+    try:
+        res = extract_docx_to_yaml(
+            in_p,
+            output_yaml=out_p,
+            doc_type_override=doc_type,  # type: ignore[arg-type]
+            extract_images=not no_images,
+        )
+    except Exception as ex:
+        rprint(f"[bold red]YAML extraction failed:[/bold red] {ex}")
+        raise typer.Exit(code=1)
+
+    rprint(f"[bold green]✓ Extracted YAML blueprint:[/bold green] {res.yaml_path}")
+    rprint(
+        f"  • Detected doc_type: [bold]{res.doc_type}[/bold] | Sections: {res.sections_count} "
+        f"| Tables: {res.tables_count} | Figures: {res.figures_count} ({len(res.extracted_images)} extracted)"
+    )
+
