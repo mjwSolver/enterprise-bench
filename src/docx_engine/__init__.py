@@ -29,6 +29,11 @@ from src.docx_engine.document_inspector import (
     HeadingInfo,
     TableInfo,
 )
+from src.docx_engine.yaml_schemas import YamlDocumentSpec
+from src.docx_engine.yaml_compiler import (
+    YamlDocumentCompiler,
+    compile_yaml_to_docx,
+)
 
 __all__ = [
     "TemplateStamper",
@@ -49,5 +54,8 @@ __all__ = [
     "DocumentInfo",
     "HeadingInfo",
     "TableInfo",
+    "YamlDocumentSpec",
+    "YamlDocumentCompiler",
+    "compile_yaml_to_docx",
 ]
 

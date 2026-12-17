@@ -1,0 +1,99 @@
+schema_version: "1.0"
+doc_type: legal_nda
+theme: metrodata
+
+metadata:
+  category_banner: "PERJANJIAN KERAHASIAAN TIMBAL BALIK"
+  title: "NON-DISCLOSURE AGREEMENT (NDA)"
+  subtitle: "Perjanjian Kerahasiaan Informasi untuk Proyek [PROJECT_NAME]"
+  contract_number: "[NDA_CONTRACT_NUMBER]"
+  version: "1.0"
+  date: "[EFFECTIVE_DATE]"
+  classification: "CONFIDENTIAL — LEGAL AGREEMENT"
+  client: "[CLIENT_COMPANY_NAME]"
+  vendor: "[VENDOR_COMPANY_NAME]"
+
+sections:
+  - type: parties
+    recital_intro: >-
+      Perjanjian Kerahasiaan ini ("Perjanjian") dibuat dan ditandatangani pada
+      tanggal [EFFECTIVE_DATE] oleh dan antara:
+    parties:
+      - label: "PIHAK PERTAMA"
+        name: "[CLIENT_SIGNATORY_NAME]"
+        title: "[CLIENT_SIGNATORY_TITLE]"
+        company: "[CLIENT_COMPANY_NAME]"
+        address: "[CLIENT_LEGAL_ADDRESS]"
+      - label: "PIHAK KEDUA"
+        name: "[VENDOR_SIGNATORY_NAME]"
+        title: "[VENDOR_SIGNATORY_TITLE]"
+        company: "[VENDOR_COMPANY_NAME]"
+        address: "[VENDOR_LEGAL_ADDRESS]"
+
+  - type: clauses
+    clauses:
+      - number: "PASAL 1"
+        title: "DEFINISI INFORMASI RAHASIA"
+        subclauses:
+          - >-
+            "Informasi Rahasia" berarti seluruh data, dokumen, skema sistem,
+            kode sumber, informasi keuangan, informasi pelanggan/pasien, strategi
+            bisnis, dan informasi teknis maupun komersial lainnya yang diungkapkan
+            oleh salah satu Pihak ("Pihak Pengungkap") kepada Pihak lainnya
+            ("Pihak Penerima") sehubungan dengan [PROJECT_NAME].
+          - >-
+            Informasi Rahasia tidak mencakup informasi yang: (a) telah menjadi
+            milik umum bukan akibat pelanggaran Perjanjian ini; (b) telah diketahui
+            secara sah sebelum pengungkapan; atau (c) wajib diungkapkan berdasarkan
+            hukum atau perintah instansi berwenang.
+
+      - number: "PASAL 2"
+        title: "KEWAJIBAN KERAHASIAAN DAN PEMBATASAN PENGGUNAAN"
+        subclauses:
+          - >-
+            Pihak Penerima wajib menjaga kerahasiaan seluruh Informasi Rahasia
+            dengan tingkat kehati-hatian yang sekurang-kurangnya sama dengan
+            perlindungan terhadap informasi rahasianya sendiri.
+          - >-
+            Informasi Rahasia hanya boleh digunakan untuk tujuan pelaksanaan
+            [PROJECT_NAME] dan hanya boleh dibagikan kepada personel internal
+            berdasarkan prinsip need-to-know yang terikat kewajiban kerahasiaan
+            serupa.
+          - >-
+            Pihak Penerima dilarang mengungkapkan Informasi Rahasia kepada pihak
+            ketiga mana pun tanpa persetujuan tertulis sebelumnya dari Pihak
+            Pengungkap.
+
+      - number: "PASAL 3"
+        title: "PENGEMBALIAN ATAU PEMUSNAHAN INFORMASI"
+        body: >-
+          Atas permintaan tertulis Pihak Pengungkap atau setelah berakhirnya kerja
+          sama, Pihak Penerima wajib dalam waktu selambat-lambatnya 14 (empat belas)
+          hari kalender mengembalikan atau memusnahkan seluruh salinan Informasi
+          Rahasia dalam bentuk fisik maupun elektronik serta menyerahkan pernyataan
+          tertulis mengenai pemusnahan tersebut.
+
+      - number: "PASAL 4"
+        title: "JANGKA WAKTU DAN HUKUM YANG BERLAKU"
+        subclauses:
+          - >-
+            Kewajiban kerahasiaan dalam Perjanjian ini berlaku sejak Tanggal
+            Efektif selama [CONFIDENTIALITY_TERM_YEARS] tahun dan tetap mengikat
+            meskipun kerja sama proyek telah berakhir.
+          - >-
+            Perjanjian ini tunduk pada dan ditafsirkan sesuai dengan hukum Negara
+            Republik Indonesia.
+
+  - type: signatures
+    heading: "PENANDATANGANAN PARA PIHAK"
+    location_date: "[CITY], [EFFECTIVE_DATE]"
+    include_materai: true
+    parties:
+      - label: "PIHAK PERTAMA"
+        name: "[CLIENT_SIGNATORY_NAME]"
+        title: "[CLIENT_SIGNATORY_TITLE]"
+        company: "[CLIENT_COMPANY_NAME]"
+      - label: "PIHAK KEDUA"
+        name: "[VENDOR_SIGNATORY_NAME]"
+        title: "[VENDOR_SIGNATORY_TITLE]"
+        company: "[VENDOR_COMPANY_NAME]"

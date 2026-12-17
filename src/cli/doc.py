@@ -295,3 +295,43 @@ def redline_doc_cli(
     )
     rprint(f"  • Track Changes XML: +{res.insertions_count} <w:ins> | -{res.deletions_count} <w:del>")
 
+
+@doc_app.command("compile-yaml")
+def compile_yaml_cli(
+    input_path: str = typer.Argument(..., help="Path to declarative .yaml document specification"),
+    output: Optional[str] = typer.Option(None, "--output", "-o", help="Output .docx destination path"),
+    theme: Optional[str] = typer.Option(None, "--theme", "-t", help="Brand theme override (e.g. metrodata, default, mckinsey_navy)"),
+    context_file: Optional[str] = typer.Option(None, "--context", "-ctx", help="Optional JSON/YAML engagement context file for slug injection"),
+    strict_figures: bool = typer.Option(False, "--strict-figures", help="Fail compilation if any referenced figure/screenshot path is missing"),
+    assets_root: Optional[str] = typer.Option(None, "--assets-root", help="Optional additional allowed root directory for figure/markdown references"),
+) -> None:
+    """Compile a declarative YAML document blueprint (BAST, NDA, Unit Test/UAT, Technical Spec) into a styled Word (.docx) deliverable."""
+    from src.core.slug_registry import load_engagement_context
+    from src.docx_engine.yaml_compiler import compile_yaml_to_docx
+
+    in_p = Path(input_path)
+    if not in_p.exists():
+        rprint(f"[red]Error:[/red] YAML spec not found: {input_path}")
+        raise typer.Exit(code=1)
+
+    engagement_ctx = load_engagement_context(context_file) if context_file else None
+
+    try:
+        out_file, missing_figs = compile_yaml_to_docx(
+            in_p,
+            output_path=output,
+            theme=theme,
+            engagement_context=engagement_ctx,
+            strict_figures=strict_figures,
+            assets_root=assets_root,
+        )
+    except Exception as ex:
+        rprint(f"[bold red]YAML compilation failed:[/bold red] {ex}")
+        raise typer.Exit(code=1)
+
+    rprint(f"[bold green]✓ Compiled Word document from YAML:[/bold green] {out_file}")
+    if missing_figs:
+        rprint(
+            f"[yellow]ℹ Rendered {len(missing_figs)} visual placeholder(s) for absent local evidence files:[/yellow] "
+            + ", ".join(missing_figs)
+        )

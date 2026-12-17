@@ -1,0 +1,75 @@
+schema_version: "1.0"
+doc_type: legal_bast
+theme: metrodata
+
+metadata:
+  title: "BERITA ACARA SERAH TERIMA"
+  subtitle: "Milestone Handover & Acceptance Certificate (Tranche [TRANCHE_NUMBER])"
+  project: "[PROJECT_NAME]"
+  order_number: "[ORDER_NUMBER]"
+  contract_number: "[CONTRACT_NUMBER]"
+  bast_number: "[BAST_NUMBER]"
+  date: "[SIGNING_DATE]"
+  classification: "CONFIDENTIAL — LEGAL RECORD"
+  client: "[CLIENT_COMPANY_NAME]"
+  vendor: "[VENDOR_COMPANY_NAME]"
+
+sections:
+  - type: parties
+    recital_intro: >-
+      Pada hari ini [DAY_NAME] tanggal [DATE_WORDS] Bulan [MONTH_NAME] Tahun
+      [YEAR_WORDS], yang bertanda tangan di bawah ini:
+    parties:
+      - label: "PIHAK I"
+        name: "[CLIENT_SIGNATORY_NAME]"
+        title: "[CLIENT_SIGNATORY_TITLE]"
+        company: "[CLIENT_COMPANY_NAME]"
+      - label: "PIHAK II"
+        name: "[VENDOR_SIGNATORY_NAME]"
+        title: "[VENDOR_SIGNATORY_TITLE]"
+        company: "[VENDOR_COMPANY_NAME]"
+
+  - type: paragraph
+    text: >-
+      Berdasarkan dokumen Perjanjian / Order nomor [ORDER_NUMBER] (Kontrak:
+      [CONTRACT_NUMBER]), PIHAK I dan PIHAK II dengan ini menyatakan sebagai
+      berikut:
+
+  - type: numbered_list
+    items:
+      - >-
+        PIHAK II telah menyelesaikan pekerjaan termin [TRANCHE_LABEL]
+        ([MILESTONE_SCOPE], misal: Kick-off / Blueprint & Architecture Design /
+        Data Foundation / Use Case Development) dengan hasil LENGKAP dan BAIK,
+        serta telah diperiksa dan diterima oleh PIHAK I.
+      - >-
+        Dengan ditandatanganinya Berita Acara Serah Terima (BAST) ini, maka
+        kewajiban penyelesaian ruang lingkup termin [TRANCHE_LABEL] oleh PIHAK II
+        dinyatakan selesai dan dapat digunakan sebagai dasar penagihan sesuai
+        ketentuan komersial yang berlaku.
+
+  - type: table
+    title: "Daftar Deliverable & Lampiran (Attachments)"
+    headers: ["No", "Deliverable / Dokumen Lampiran", "Versi", "Status"]
+    rows:
+      - ["1", "[DELIVERABLE_1_NAME] (e.g., Project Charter / FSD / TSD / UAT Sign-off)", "v1.0", "APPROVED"]
+      - ["2", "[DELIVERABLE_2_NAME] (e.g., Architecture Blueprint / Evidence Pack)", "v1.0", "APPROVED"]
+
+  - type: paragraph
+    text: >-
+      Demikian Berita Acara Serah Terima ini dibuat dalam rangkap 2 (dua) asli,
+      masing-masing bermeterai cukup dan mempunyai kekuatan hukum yang sama
+      untuk dipergunakan sebagaimana mestinya.
+
+  - type: signatures
+    location_date: "[CITY], [SIGNING_DATE]"
+    include_materai: true
+    parties:
+      - label: "PIHAK I"
+        name: "[CLIENT_SIGNATORY_NAME]"
+        title: "[CLIENT_SIGNATORY_TITLE]"
+        company: "[CLIENT_COMPANY_NAME]"
+      - label: "PIHAK II"
+        name: "[VENDOR_SIGNATORY_NAME]"
+        title: "[VENDOR_SIGNATORY_TITLE]"
+        company: "[VENDOR_COMPANY_NAME]"

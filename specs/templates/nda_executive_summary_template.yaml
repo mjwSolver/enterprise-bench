@@ -1,0 +1,57 @@
+schema_version: "1.0"
+doc_type: legal_summary
+theme: metrodata
+
+metadata:
+  category_banner: "DOKUMEN INTERNAL TIM PROJECT — RINGKASAN LEGAL"
+  title: "RINGKASAN NON-DISCLOSURE AGREEMENT (NDA)"
+  subtitle: "[PROJECT_NAME]  |  [CLIENT_COMPANY_NAME] & [VENDOR_COMPANY_NAME]"
+  document_id: "NDA-SUM-001"
+  version: "1.0"
+  date: "[EFFECTIVE_DATE]"
+  classification: "CONFIDENTIAL — INTERNAL DELIVERY TEAM ONLY"
+  client: "[CLIENT_COMPANY_NAME]"
+  vendor: "[VENDOR_COMPANY_NAME]"
+
+sections:
+  - type: callout
+    kind: IMPORTANT
+    title: "Mengapa Dokumen Ini Penting Bagi Tim"
+    text: >-
+      NDA ini mengikat seluruh perwakilan, karyawan, konsultan, dan subkontraktor
+      yang terlibat dalam proyek. Pelanggaran terhadap kewajiban kerahasiaan dapat
+      menimbulkan tanggung jawab hukum dan penghentian akses proyek.
+
+  - type: kv_table
+    title: "1. Identitas Para Pihak & Ketentuan Kunci"
+    kv:
+      "Pihak Pengungkap (Disclosing Party)": "[CLIENT_COMPANY_NAME]"
+      "Pihak Penerima (Receiving Party)": "[VENDOR_COMPANY_NAME]"
+      "Tujuan Penggunaan (Permitted Purpose)": "Menjajaki, merancang, dan melaksanakan proyek [PROJECT_NAME]"
+      "Tanggal Berlaku (Effective Date)": "[EFFECTIVE_DATE]"
+      "Masa Berlaku Kerahasiaan": "[CONFIDENTIALITY_TERM_YEARS] tahun sejak tanggal pengungkapan"
+      "Hukum yang Berlaku": "Hukum Negara Republik Indonesia"
+
+  - type: bullets
+    title: "2. Cakupan Informasi Rahasia & Pengecualian"
+    items:
+      - "TERMASUK Rahasia: Seluruh data operasional, skema database, dataset sampel, arsitektur sistem, dokumen bisnis, kredensial, dan informasi teknis/komersial baik tertulis, elektronik, maupun lisan."
+      - "TIDAK Termasuk Rahasia: Informasi yang telah menjadi domain publik bukan karena kelalaian penerima, sudah dimiliki secara sah sebelum pengungkapan, atau wajib diungkapkan berdasarkan perintah pengadilan/regulator."
+
+  - type: numbered_list
+    title: "3. Kewajiban Utama Tim Project"
+    items:
+      - "Gunakan Hanya untuk Tujuan Proyek: Dilarang menggunakan data atau dokumen klien di luar ruang lingkup [PROJECT_NAME]."
+      - "Need-to-Know Basis: Akses hanya diberikan kepada personel yang secara langsung membutuhkan informasi tersebut."
+      - "Dilarang Membagikan ke Pihak Ketiga: Tidak boleh mengunggah data klien ke layanan eksternal/publik atau membagikannya tanpa izin tertulis."
+      - "Tidak Ada Rekayasa Balik: Dilarang melakukan reverse engineering, decompile, atau ekstraksi model di luar mandat kontrak."
+      - "Standar Perlindungan Memadai: Simpan seluruh file di repositori/lingkungan terotorisasi dan terenkripsi; jangan pernah commit data mentah ke Git."
+      - "Wajib Notifikasi Pelanggaran: Segera laporkan secara tertulis kepada Project Manager dan Legal apabila terindikasi kebocoran atau akses tidak sah."
+
+  - type: callout
+    kind: WARNING
+    title: "Konsekuensi Pelanggaran & Pengembalian Data"
+    text: >-
+      Setelah proyek berakhir atau atas permintaan tertulis klien, seluruh salinan
+      Informasi Rahasia wajib dikembalikan atau dimusnahkan secara permanen dengan
+      konfirmasi tertulis.

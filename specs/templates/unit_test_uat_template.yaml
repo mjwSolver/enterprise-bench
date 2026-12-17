@@ -1,0 +1,159 @@
+schema_version: "1.0"
+doc_type: test_plan
+theme: metrodata
+
+metadata:
+  category_banner: "QUALITY ASSURANCE / TEST DOCUMENT"
+  title: "UNIT TESTING & USER ACCEPTANCE TESTING (UAT)"
+  subtitle: "[SYSTEM_OR_PLATFORM_NAME] — Verification & Sign-Off Pack"
+  document_id: "QA-UT-UAT-001"
+  version: "1.0"
+  date: "[TEST_EXECUTION_DATE]"
+  status: "Draft"
+  classification: "CONFIDENTIAL"
+  client: "[CLIENT_COMPANY_NAME]"
+  vendor: "[VENDOR_COMPANY_NAME]"
+  author: "[QA_LEAD_NAME]"
+  document_control:
+    "System Under Test": "[SYSTEM_OR_PLATFORM_NAME]"
+    "Environment": "[TEST_ENVIRONMENT_URL_OR_DB]"
+    "Release / Git Commit": "[RELEASE_TAG_OR_COMMIT]"
+    "Test Owner": "[QA_LEAD_NAME]"
+  version_history:
+    - version: "0.1"
+      date: "[DRAFT_DATE]"
+      author: "[QA_LEAD_NAME]"
+      description: "Initial Unit Test & UAT scenario matrix baseline"
+    - version: "1.0"
+      date: "[TEST_EXECUTION_DATE]"
+      author: "[QA_LEAD_NAME]"
+      description: "Completed test execution with evidence references for sign-off"
+
+sections:
+  - type: heading
+    level: 1
+    title: "1. Pendahuluan & Ruang Lingkup (Introduction & Scope)"
+
+  - type: paragraph
+    text: >-
+      Dokumen ini mencatat rencana, skenario, hasil eksekusi, dan bukti pengujian
+      Unit Testing serta User Acceptance Testing (UAT) untuk memastikan seluruh
+      pipeline data, logika kalkulasi KPI, antarmuka analitik, dan kontrol akses
+      berjalan sesuai spesifikasi bisnis yang disepakati.
+
+  - type: table
+    title: "1.1 Ruang Lingkup Pengujian (Test Scope)"
+    headers: ["Area / Modul", "Dalam Lingkup", "Keterangan"]
+    rows:
+      - ["Data Pipeline & Transformation", "Yes", "Validasi integritas baris, null handling, dan rekonsiliasi metrik"]
+      - ["Analytics UI / Dashboard Callbacks", "Yes", "Validasi filter periode, cabang, KPI card, dan penanganan kondisi kosong/error"]
+      - ["RBAC & Access Guardrails", "Yes", "Verifikasi role-based visibility dan pembatasan data sensitif"]
+      - ["Load / Penetration Testing", "No", "Dicakup dalam dokumen pengujian keamanan dan performa terpisah"]
+
+  - type: kv_table
+    title: "1.2 Environment Pengujian (Test Environment)"
+    kv:
+      "Platform / Runtime": "[CLOUD_PLATFORM_AND_RUNTIME]"
+      "Database / Schema": "[TEST_DB_AND_SCHEMA]"
+      "Application Endpoint": "[TEST_APP_URL]"
+      "Data Snapshot Period": "[TEST_DATA_CUTOFF_DATE]"
+
+  - type: heading
+    level: 1
+    title: "2. Skenario & Hasil Unit Testing"
+
+  - type: callout
+    kind: NOTE
+    title: "Aturan Bukti Pengujian (Evidence Policy)"
+    text: >-
+      Screenshot dan log mentah disimpan secara lokal pada folder git-ignored
+      `evidence/` dan direferensikan melalui blok `figure` pada file YAML ini
+      agar repositori Git tetap ringan dan bebas file biner.
+
+  - type: test_cases
+    title: "2.1 Matriks Unit Testing"
+    test_cases:
+      - id: "UT-001"
+        area: "Input Filter Normalization"
+        scenario: "Normalisasi parameter Year, Month, dan Branch pada state default & kosong"
+        steps: "Kirim parameter periode valid, null, dan lintas tahun ke fungsi normalisasi"
+        expected: "Fungsi mengembalikan rentang tanggal canonical tanpa exception"
+        actual: "Sesuai ekspektasi pada seluruh kasus uji"
+        status: "PASSED"
+        evidence: "FIG-UT-001"
+      - id: "UT-002"
+        area: "KPI Aggregation Logic"
+        scenario: "Kalkulasi metrik utama dan rasio dibanding ledger sumber"
+        steps: "Jalankan query agregasi terhadap snapshot data terverifikasi"
+        expected: "Selisih metrik = 0.00% terhadap baseline akuntansi/operasional"
+        actual: "Menunggu verifikasi final snapshot"
+        status: "PENDING"
+        evidence: "FIG-UT-002"
+      - id: "UT-003"
+        area: "Error & Empty-State Handling"
+        scenario: "Perilaku komponen UI saat filter mengembalikan 0 baris data"
+        steps: "Pilih kombinasi cabang dan periode tanpa transaksi"
+        expected: "UI menampilkan empty-state banner informatif tanpa crash"
+        actual: "Menunggu retest pasca perbaikan minor"
+        status: "BLOCKED"
+        evidence: "FIG-UT-003"
+
+  - type: heading
+    level: 1
+    title: "3. Skenario & Hasil User Acceptance Testing (UAT)"
+
+  - type: test_cases
+    title: "3.1 Matriks UAT Bisnis"
+    test_cases:
+      - id: "UAT-001"
+        area: "Executive Overview Dashboard"
+        scenario: "Validasi angka KPI utama dan drill-down per cabang"
+        steps: "Login sebagai Business User, pilih periode bulanan, cocokkan angka dengan laporan resmi"
+        expected: "Seluruh kartu KPI dan grafik tren sesuai laporan operasional resmi"
+        actual: "Tervalidasi bersama perwakilan bisnis"
+        status: "PASSED"
+        evidence: "FIG-UAT-001"
+      - id: "UAT-002"
+        area: "Role-Based Access Control (RBAC)"
+        scenario: "Isolasi akses antar departemen / peran pengguna"
+        steps: "Login menggunakan akun non-admin dan coba akses modul terbatas"
+        expected: "Sistem menolak akses modul di luar hak role yang ditetapkan"
+        actual: "Tervalidasi sesuai matriks RBAC"
+        status: "PASSED"
+        evidence: "FIG-UAT-002"
+
+  - type: heading
+    level: 1
+    title: "4. Lampiran Bukti Tangkapan Layar (Visual Evidence References)"
+
+  - type: figure
+    title: "FIG-UT-001 — Unit Test Execution Summary"
+    figure:
+      path: "evidence/ut_001_filter_normalization.png"
+      caption: "Gambar 1: Bukti eksekusi unit test normalisasi filter dan validasi state"
+      width_inches: 5.8
+      placeholder_note: "Place local screenshot at evidence/ut_001_filter_normalization.png and re-run bench doc compile-yaml"
+
+  - type: figure
+    title: "FIG-UAT-001 — Executive Dashboard UAT Verification"
+    figure:
+      path: "evidence/uat_001_executive_dashboard.png"
+      caption: "Gambar 2: Tangkapan layar verifikasi UAT Executive Overview Dashboard"
+      width_inches: 5.8
+      placeholder_note: "Place local screenshot at evidence/uat_001_executive_dashboard.png and re-run bench doc compile-yaml"
+
+  - type: page_break
+
+  - type: signatures
+    heading: "5. Persetujuan Pengujian (QA & UAT Sign-Off)"
+    location_date: "[CITY], [SIGNING_DATE]"
+    include_materai: false
+    parties:
+      - label: "DISUSUN OLEH (VENDOR QA / LEAD)"
+        name: "[VENDOR_QA_LEAD_NAME]"
+        title: "QA / Delivery Lead"
+        company: "[VENDOR_COMPANY_NAME]"
+      - label: "DISETUJUI OLEH (CLIENT UAT OWNER)"
+        name: "[CLIENT_UAT_OWNER_NAME]"
+        title: "Business UAT Representative"
+        company: "[CLIENT_COMPANY_NAME]"
