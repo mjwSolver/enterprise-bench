@@ -274,6 +274,16 @@ uv run bench doc purge --file output/project_deliverable.docx
 uv run bench doc purge --dir output/project_alpha/documents/
 ```
 
+### Declarative YAML-First Word Blueprints (`compile-yaml` / `extract-yaml`)
+Store Word deliverables (BAST, NDA, NDA Summary, Unit Test/UAT, Technical Specs) as lightweight `.yaml` specs + `evidence/*.png` figures instead of committing binary `.docx` files:
+```bash
+# Compile a declarative YAML blueprint into a styled Word deliverable (.docx)
+uv run bench doc compile-yaml specs/templates/unit_test_uat_template.yaml -o output/UAT.docx --theme metrodata [--strict-figures]
+
+# Reverse-decompile an existing .docx into a YAML blueprint + extracted evidence/ images
+uv run bench doc extract-yaml output/existing.docx -o specs/existing.yaml [--doc-type test_plan] [--no-images]
+```
+
 ### Post-PII Document Cleansing Protocol (Comments & Highlights Purge)
 - Raw client deliverables frequently retain hundreds of internal stakeholder comments, yellow/colored text highlights, and residual tracked revisions.
 - Following standard PII entity substitution, the engine runs an automated OpenXML element purge:

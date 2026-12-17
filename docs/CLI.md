@@ -165,6 +165,12 @@ uv run bench doc list-templates [--phase <phase>] [--query <substring>]
 
 # Generate a native Word Track Changes redline (.docx with <w:ins>/<w:del>) comparing two versions
 uv run bench doc redline <old.docx> <new.docx> [--output <redline.docx>] [--author "Reviewer"]
+
+# Compile a declarative YAML document blueprint (BAST, NDA, Unit Test/UAT, Technical Spec) into .docx
+uv run bench doc compile-yaml <spec.yaml> [--output <out.docx>] [--theme <name>] [--context <ctx.json|yaml>] [--strict-figures] [--assets-root <dir>]
+
+# Reverse-decompile an existing .docx into a Git-trackable YAML blueprint + evidence/ figures
+uv run bench doc extract-yaml <input.docx> [--output <out.yaml>] [--doc-type <type>] [--no-images]
 ```
 
 ---
