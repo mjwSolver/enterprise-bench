@@ -140,3 +140,12 @@ open -R "<path_to_file>"
    ```
 4. **Respect User Focus:**
    Never invoke AppleScript activation in unattended loops or without explicit user direction.
+
+---
+
+## 4. Remote / Headless Linux Fallback
+
+When running inside a remote Linux VM (`uname -s != Darwin`, where `open -a` and `osascript` do not exist):
+- **Presentations (`.pptx`):** Render a headless contact sheet via `uv run bench ppt storyboard <deck.pptx> [--slides <slice>]` and inspect the output PNG with `view_file` (or copy to the artifact directory for inline preview).
+- **Deliverables (`.docx`, `.xlsx`, `.pdf`, `.png`):** Surface the generated file to the user via `attach_project_resource` (`type="user/file"`) or a feature branch/PR instead of attempting a desktop app launch.
+
