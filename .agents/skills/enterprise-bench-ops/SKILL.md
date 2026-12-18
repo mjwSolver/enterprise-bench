@@ -283,6 +283,7 @@ uv run bench doc compile-yaml specs/templates/unit_test_uat_template.yaml -o out
 # Reverse-decompile an existing .docx into a YAML blueprint + extracted evidence/ images
 uv run bench doc extract-yaml output/existing.docx -o specs/existing.yaml [--doc-type test_plan] [--no-images]
 ```
+- **Deliverable Copy Hygiene (No Raw Asset Filenames):** Reference embedded screenshots, charts, and diagrams strictly by visible caption ID (`SS-01`, `Figure 1`, `Lampiran A`). Never print raw image filenames (`*.png`, `*.jpg`, `*_cropped.png`) or local file paths in prose, captions, or table cells — keep file paths strictly inside YAML `path:`/`src:` asset bindings. Enforce via `uv run bench doc lint --file <out.docx> --strict`.
 
 ### Post-PII Document Cleansing Protocol (Comments & Highlights Purge)
 - Raw client deliverables frequently retain hundreds of internal stakeholder comments, yellow/colored text highlights, and residual tracked revisions.

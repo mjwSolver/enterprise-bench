@@ -21,6 +21,11 @@ from docx import Document
 _JINJA_VAR_RE = re.compile(r"\{\{[^{}]*\}\}")
 _JINJA_TAG_RE = re.compile(r"\{%[^{}%]*%\}")
 _JINJA_COMMENT_RE = re.compile(r"\{#[^{}#]*#\}")
+_URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+_RAW_ASSET_FILENAME_RE = re.compile(
+    r"(?<![A-Za-z0-9_.-])((?:[A-Za-z0-9._-]+/)*[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp|svg|gif|bmp|tiff?|heic))\b",
+    re.IGNORECASE,
+)
 _MONOSPACE_FONTS = frozenset(("Consolas", "Courier New", "Courier", "Monaco", "Menlo"))
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -111,11 +116,29 @@ def _check_text_for_jinja(
         report.add_issue("ERROR", "MALFORMED_TAG", "Malformed or orphaned Jinja closing delimiter '#}' found", location)
 
 
+def _check_text_for_raw_asset_filenames(
+    txt: str,
+    report: LintReport,
+    location: str,
+) -> None:
+    """Flag raw image/media filenames leaked into client-facing prose, captions, or table cells."""
+    if not txt or "." not in txt:
+        return
+    scrubbed = _URL_RE.sub("", txt)
+    for match in _RAW_ASSET_FILENAME_RE.findall(scrubbed):
+        report.add_issue(
+            "WARNING",
+            "RAW_ASSET_FILENAME",
+            f"Raw asset filename '{match}' found in rendered text; reference by caption ID (e.g., SS-01, Figure 1) instead.",
+            location,
+        )
+
+
 def _lint_tables(
     tables: Any,
     report: LintReport,
     location_prefix: str = "",
-    seen_cells: Optional[set[int]] = None,
+    seen_cells: Optional[set[Any]] = None,
 ) -> None:
     """Recursively lint tables and nested tables while deduplicating merged cells."""
     if seen_cells is None:
@@ -131,10 +154,10 @@ def _lint_tables(
                 report.add_issue("WARNING", "EMPTY_ROW", f"Row {r_idx + 1} has no cells (degenerate row)", table_loc)
                 continue
             for c_idx, cell in enumerate(row.cells):
-                tc_id = id(cell._tc)
-                if tc_id in seen_cells:
+                tc_el = cell._tc
+                if tc_el in seen_cells:
                     continue
-                seen_cells.add(tc_id)
+                seen_cells.add(tc_el)
 
                 cell_loc = f"{table_loc}, Row {r_idx + 1}, Cell {c_idx + 1}"
                 for para in cell.paragraphs:
@@ -146,6 +169,7 @@ def _lint_tables(
                         var_msg_fmt="Unrendered Jinja variable found in table: '{match}'",
                         tag_msg_fmt="Unrendered Jinja block found in table: '{match}'",
                     )
+                    _check_text_for_raw_asset_filenames(txt, report, cell_loc)
                 if cell.tables:
                     _lint_tables(cell.tables, report, location_prefix=f"{cell_loc} > ", seen_cells=seen_cells)
 
@@ -170,6 +194,7 @@ def _lint_textboxes(root_element: Any, report: LintReport, location_prefix: str 
             if txt:
                 loc = f"{location_prefix}Textbox {tb_idx}, Paragraph {p_idx + 1}"
                 _check_text_for_jinja(txt, report, loc)
+                _check_text_for_raw_asset_filenames(txt, report, loc)
 
 
 def lint_document(docx_path: Union[str, Path]) -> LintReport:
@@ -191,6 +216,7 @@ def lint_document(docx_path: Union[str, Path]) -> LintReport:
     for i, para in enumerate(doc.paragraphs):
         txt = _extract_lintable_text(para)
         _check_text_for_jinja(txt, report, f"Paragraph {i + 1}")
+        _check_text_for_raw_asset_filenames(txt, report, f"Paragraph {i + 1}")
 
     # 2. Check Tables (including nested tables, deduplicating merged cells)
     _lint_tables(doc.tables, report)
@@ -200,7 +226,7 @@ def lint_document(docx_path: Union[str, Path]) -> LintReport:
         _lint_textboxes(doc.element.body, report)
 
     # 4. Check Headers and Footers (primary, first-page, even-page; paragraphs, tables, textboxes)
-    seen_hf_elements: set[int] = set()
+    seen_hf_elements: set[Any] = set()
     for s_idx, section in enumerate(doc.sections):
         hf_candidates = [
             ("Header", section.header),
@@ -220,10 +246,10 @@ def lint_document(docx_path: Union[str, Path]) -> LintReport:
         for label, hf_part in hf_candidates:
             if hf_part is None or (s_idx > 0 and getattr(hf_part, "is_linked_to_previous", True)):
                 continue
-            el_id = id(hf_part._element)
-            if el_id in seen_hf_elements:
+            hf_el = hf_part._element
+            if hf_el in seen_hf_elements:
                 continue
-            seen_hf_elements.add(el_id)
+            seen_hf_elements.add(hf_el)
 
             loc = f"Section {s_idx + 1} {label}"
             kind_lower = "header" if "Header" in label else "footer"
@@ -236,6 +262,7 @@ def lint_document(docx_path: Union[str, Path]) -> LintReport:
                     var_msg_fmt=f"Unrendered tag in {kind_lower}: '{{match}}'",
                     tag_msg_fmt=f"Unrendered block in {kind_lower}: '{{match}}'",
                 )
+                _check_text_for_raw_asset_filenames(txt, report, loc)
             if hf_part.tables:
                 _lint_tables(hf_part.tables, report, location_prefix=f"{loc} ")
             _lint_textboxes(hf_part._element, report, location_prefix=f"{loc} ")

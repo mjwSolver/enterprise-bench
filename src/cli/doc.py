@@ -220,14 +220,23 @@ def fix_image_aspect(
 @doc_app.command("lint")
 def lint_doc(
     file: str = typer.Option(..., "--file", "-f", help="Path to .docx file to inspect"),
+    strict: bool = typer.Option(False, "--strict", help="Fail with exit code 1 if any WARNING issues are found"),
 ) -> None:
     """Perform automated QA inspection on a .docx document."""
     # Lazy import to ensure docxtpl is only loaded when linting
     from src.docx_engine.document_linter import lint_document
 
     report = lint_document(file)
-    if report.passed:
-        rprint(f"[green]✓ Document Passed QA Inspection with 0 critical errors:[/green] {file}")
+    has_warnings = any(iss.severity == "WARNING" for iss in report.issues)
+    failed = (not report.passed) or (strict and has_warnings)
+
+    if not failed:
+        if report.issues:
+            rprint(f"[green]✓ Document Passed QA Inspection with 0 critical errors[/green] [yellow]({report.total_issues} warning(s))[/yellow]: {file}")
+            for iss in report.issues:
+                rprint(f"  [[bold yellow]{iss.severity}[/bold yellow]] {iss.location}: {iss.message}")
+        else:
+            rprint(f"[green]✓ Document Passed QA Inspection with 0 critical errors:[/green] {file}")
     else:
         rprint(f"[red]✗ Lint Failed ({report.total_issues} issues found):[/red] {file}")
         for iss in report.issues:
@@ -335,6 +344,17 @@ def compile_yaml_cli(
             f"[yellow]ℹ Rendered {len(missing_figs)} visual placeholder(s) for absent local evidence files:[/yellow] "
             + ", ".join(missing_figs)
         )
+
+    from src.docx_engine.document_linter import lint_document
+
+    lint_report = lint_document(out_file)
+    prose_warnings = [iss for iss in lint_report.issues if iss.category == "RAW_ASSET_FILENAME"]
+    if prose_warnings:
+        rprint(f"[yellow]⚠ Found {len(prose_warnings)} raw asset filename(s) in rendered prose/tables (use caption IDs instead):[/yellow]")
+        for iss in prose_warnings[:10]:
+            rprint(f"  [yellow]•[/yellow] {iss.location}: {iss.message}")
+        if len(prose_warnings) > 10:
+            rprint(f"  [yellow]… and {len(prose_warnings) - 10} more (run `bench doc lint -f {out_file} --strict`).[/yellow]")
 
 
 @doc_app.command("extract-yaml")
